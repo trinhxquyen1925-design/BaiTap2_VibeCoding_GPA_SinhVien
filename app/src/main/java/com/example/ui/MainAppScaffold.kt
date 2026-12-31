@@ -1,5 +1,6 @@
 package com.example.ui
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
@@ -76,7 +77,7 @@ fun MainAppScaffold(viewModel: GpaViewModel) {
     when (val state = uiState) {
         is GpaUiState.Loading -> {
             Scaffold(contentWindowInsets = WindowInsets.safeDrawing) { innerPadding ->
-                BoxWithConstraints(
+                Box(
                     modifier = Modifier.fillMaxSize().padding(innerPadding),
                     contentAlignment = Alignment.Center,
                 ) {
