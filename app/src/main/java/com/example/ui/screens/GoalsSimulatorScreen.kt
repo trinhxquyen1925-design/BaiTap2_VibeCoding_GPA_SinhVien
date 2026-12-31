@@ -452,10 +452,23 @@ private fun SimulatorHeaderCard(
                             modifier = Modifier.weight(0.7f),
                         )
                     }
+                    val previewSimScore = Formatters.parseDecimalInput(scoreText)
+                        ?.takeIf { it in 0.0..10.0 }
+                        ?.let { com.example.domain.GpaCalculator.roundTo1Decimal(it) }
+                    val previewSimLetter = previewSimScore?.let { state.gradeScale.score10ToLetterGrade(it) }
                     OutlinedTextField(
                         value = scoreText,
                         onValueChange = { scoreText = it; err = null },
                         label = { Text("Điểm hệ 10 kỳ vọng (0–10)") },
+                        supportingText = {
+                            Text(
+                                if (previewSimScore != null && previewSimLetter != null) {
+                                    "Quy đổi TNUT: ${Formatters.formatScore10(previewSimScore)} → ${previewSimLetter.label} (${Formatters.formatGpa(previewSimLetter.defaultGpa4)})"
+                                } else {
+                                    "Làm tròn 1 chữ số thập phân trước khi quy đổi."
+                                }
+                            )
+                        },
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                     )
@@ -527,7 +540,7 @@ private fun SimulatedCourseCard(
                         overflow = TextOverflow.Ellipsis,
                     )
                     Text(
-                        text = "${sim.credits} TC • Kỳ vọng ${Formatters.formatScore10(sliderScore.toDouble())}/10 (${Formatters.formatGpa(letter.defaultGpa4)})",
+                        text = "${sim.credits} TC • Kỳ vọng ${Formatters.formatScore10(sliderScore.toDouble())}/10 → ${letter.label} (${Formatters.formatGpa(letter.defaultGpa4)})",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )

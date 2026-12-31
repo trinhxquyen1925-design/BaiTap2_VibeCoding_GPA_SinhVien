@@ -108,8 +108,9 @@ class GpaCalculatorTest {
             )
         )
         assertTrue(res1.isValid)
-        assertEquals(8.9, res1.finalScore10!!, 0.0001)
-        assertEquals(LetterGrade.A, defaultScale.score10ToLetterGrade(res1.finalScore10!!))
+        val score1 = requireNotNull(res1.finalScore10)
+        assertEquals(8.9, score1, 0.0001)
+        assertEquals(LetterGrade.A, defaultScale.score10ToLetterGrade(score1))
 
         // 10%*10.0 + 30%*8.5 + 60%*9.0 = 1.0 + 2.55 + 5.4 = 8.95 -> 9.0 (A+, 4.0)
         val res2 = GpaCalculator.calculateComponentFinalScore(
@@ -120,8 +121,9 @@ class GpaCalculatorTest {
             )
         )
         assertTrue(res2.isValid)
-        assertEquals(9.0, res2.finalScore10!!, 0.0001)
-        assertEquals(LetterGrade.A_PLUS, defaultScale.score10ToLetterGrade(res2.finalScore10!!))
+        val score2 = requireNotNull(res2.finalScore10)
+        assertEquals(9.0, score2, 0.0001)
+        assertEquals(LetterGrade.A_PLUS, defaultScale.score10ToLetterGrade(score2))
     }
 
     @Test

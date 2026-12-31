@@ -422,7 +422,7 @@ object GpaCalculator {
         if (failedCourses.isNotEmpty()) {
             val specialCount = failedCourses.count { it.letterGrade?.isSpecial == true }
             val extra = if (specialCount > 0) " (trong đó có $specialCount môn CT/DC)" else ""
-            warnings.add("Bạn đang có ${failedCourses.size} môn không đạt$extra ($failedCredits tín chỉ chưa đạt) cần ưu tiên học lại.")
+            warnings.add("Bạn đang có ${failedCourses.size} môn không đạt$extra ($failedCredits tín chỉ không đạt) cần ưu tiên học lại.")
         }
         if (hasGradedData && cumulativeGpa4 < 2.0) {
             warnings.add("Cảnh báo học vụ: GPA tích lũy đang dưới 2,00 (${Formatters.formatGpa(cumulativeGpa4)}). Hãy lập kế hoạch cải thiện sớm.")
