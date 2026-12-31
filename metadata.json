@@ -1,0 +1,6 @@
+{
+  "name": "GPA Sinh Viên",
+  "description": "Quản lý môn học, tính GPA, dự báo mục tiêu và mô phỏng học kỳ tới hoạt động hoàn toàn ngoại tuyến.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

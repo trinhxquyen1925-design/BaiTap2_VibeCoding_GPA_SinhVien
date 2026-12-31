@@ -1,0 +1,45 @@
+<resources>
+    <string name="app_name">GPA Sinh Viên</string>
+    <string name="app_tagline">Hiểu điểm của mình, chủ động tương lai</string>
+    <string name="app_offline_badge">Hoạt động hoàn toàn ngoại tuyến</string>
+
+    <string name="nav_overview">Tổng quan</string>
+    <string name="nav_courses">Môn học</string>
+    <string name="nav_statistics">Thống kê</string>
+    <string name="nav_goals">Mục tiêu</string>
+    <string name="nav_profile">Cá nhân</string>
+
+    <string name="cd_back">Quay lại</string>
+    <string name="cd_add_course">Thêm môn học</string>
+    <string name="cd_add_semester">Thêm học kỳ</string>
+    <string name="cd_edit">Chỉnh sửa</string>
+    <string name="cd_delete">Xóa</string>
+    <string name="cd_clear_search">Xóa tìm kiếm</string>
+    <string name="cd_app_logo">Biểu trưng GPA Sinh Viên</string>
+    <string name="cd_manage_semesters">Quản lý học kỳ</string>
+    <string name="cd_share_report">Chia sẻ báo cáo học tập</string>
+    <string name="cd_retake_course">Thêm lần học lại hoặc cải thiện</string>
+    <string name="cd_convert_simulated">Chuyển thành môn học thật</string>
+    <string name="cd_warning">Cảnh báo học vụ</string>
+
+    <string name="action_save">Lưu</string>
+    <string name="action_cancel">Hủy</string>
+    <string name="action_delete">Xóa</string>
+    <string name="action_confirm">Xác nhận</string>
+    <string name="action_close">Đóng</string>
+    <string name="action_share">Chia sẻ</string>
+    <string name="action_reset_default">Khôi phục mặc định</string>
+    <string name="action_add_course">Thêm môn</string>
+    <string name="action_view_stats">Thống kê</string>
+    <string name="action_set_goal">Đặt mục tiêu</string>
+    <string name="action_simulate">Mô phỏng</string>
+
+    <string name="no_data">Chưa có dữ liệu</string>
+    <string name="not_graded">Chưa có điểm</string>
+    <string name="passed">Đạt</string>
+    <string name="failed">Chưa đạt</string>
+    <string name="retake_policy_highest">Điểm cao nhất</string>
+    <string name="retake_policy_latest">Lần học gần nhất</string>
+    <string name="sample_badge">Dữ liệu mẫu</string>
+    <string name="share_report_title">Báo cáo kết quả học tập</string>
+</resources>
