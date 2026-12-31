@@ -5,7 +5,6 @@ import com.example.data.model.AttemptWithComponents
 import com.example.data.model.ComponentInput
 import com.example.data.model.CourseAttemptEntity
 import com.example.data.model.CourseEntity
-import com.example.data.model.GradeEntryMode
 import com.example.data.model.LetterGrade
 import com.example.data.model.RetakePolicy
 import com.example.data.model.SemesterEntity
@@ -162,41 +161,6 @@ class GpaCalculatorTest {
         )
         assertFalse(result.isValid)
         assertNull(result.finalScore10)
-    }
-
-    @Test
-    fun specialGrades_ctAndDcCountAsZeroAndNotPassed() {
-        val sem1 = SemesterEntity(id = 1, name = "HK1", academicYear = "2024", displayOrder = 1)
-        val c1 = CourseEntity(id = 1, courseCode = "IT1", name = "Lập trình", credits = 3)
-        val c2 = CourseEntity(id = 2, courseCode = "LAW1", name = "Pháp luật", credits = 2)
-        val c3 = CourseEntity(id = 3, courseCode = "PHY1", name = "Vật lý", credits = 3)
-
-        val attempts = listOf(
-            AttemptWithComponents(CourseAttemptEntity(id = 1, courseId = 1, semesterId = 1, finalScore10 = 9.0, isGraded = true)), // A+ = 4.0
-            AttemptWithComponents(CourseAttemptEntity(id = 2, courseId = 2, semesterId = 1, gradeEntryMode = GradeEntryMode.SPECIAL.storageValue, specialGrade = "CT", finalScore10 = 0.0, isGraded = true)), // CT = 0.0
-            AttemptWithComponents(CourseAttemptEntity(id = 3, courseId = 3, semesterId = 1, gradeEntryMode = GradeEntryMode.SPECIAL.storageValue, specialGrade = "DC", finalScore10 = 0.0, isGraded = true)), // DC = 0.0
-        )
-
-        val summary = GpaCalculator.calculateAcademicSummary(
-            semesters = listOf(sem1),
-            courses = listOf(c1, c2, c3),
-            attempts = attempts,
-            gradeScale = defaultScale,
-            retakePolicy = RetakePolicy.HIGHEST,
-            totalProgramCredits = 120,
-        )
-
-        // GPA4 = (3*4.0 + 2*0.0 + 3*0.0) / 8 = 12 / 8 = 1.50
-        assertEquals(8, summary.totalAttemptedCredits)
-        assertEquals(3, summary.passedCredits)
-        assertEquals(5, summary.failedCredits)
-        assertEquals(2, summary.failedCourseCount)
-        assertEquals(1.5, summary.cumulativeGpa4, 0.0001)
-        assertEquals((3 * 9.0) / 8.0, summary.cumulativeAvg10, 0.0001)
-        assertEquals(1.5, summary.semesterSummaries.first().gpa4, 0.0001)
-        assertEquals(1, summary.gradeDistribution.first { it.grade == LetterGrade.CT }.courseCount)
-        assertEquals(1, summary.gradeDistribution.first { it.grade == LetterGrade.DC }.courseCount)
-        assertTrue(summary.warnings.any { it.contains("CT/DC") })
     }
 
     @Test

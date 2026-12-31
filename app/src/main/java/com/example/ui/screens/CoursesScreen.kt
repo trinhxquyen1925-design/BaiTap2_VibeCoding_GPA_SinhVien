@@ -407,12 +407,6 @@ private fun CourseAttemptCard(
                             containerColor = MaterialTheme.colorScheme.surfaceVariant,
                             contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
-                    } else if (item.letterGrade.isSpecial) {
-                        StatusPill(
-                            text = "${item.letterGrade.fullName} (Không đạt)",
-                            containerColor = MaterialTheme.colorScheme.errorContainer,
-                            contentColor = MaterialTheme.colorScheme.onErrorContainer,
-                        )
                     } else if (!item.letterGrade.isPassed) {
                         StatusPill(
                             text = "Không đạt",
@@ -462,14 +456,10 @@ private fun CourseAttemptCard(
             }
             Column(horizontalAlignment = Alignment.End) {
                 Text(
-                    text = when {
-                        item.letterGrade?.isSpecial == true -> item.letterGrade.label
-                        item.effectiveScore10 != null -> Formatters.formatScore10(item.effectiveScore10)
-                        else -> "–"
-                    },
+                    text = item.effectiveScore10?.let { Formatters.formatScore10(it) } ?: "–",
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
-                    color = if (item.letterGrade?.isSpecial == true) semantic.gradeF else MaterialTheme.colorScheme.onSurface,
+                    color = MaterialTheme.colorScheme.onSurface,
                 )
                 Text(
                     text = if (item.gpa4 != null) "${Formatters.formatGpa(item.gpa4)} / 4" else "hệ 10",

@@ -22,7 +22,7 @@ import com.example.data.model.SimulatedCourseEntity
         SimulatedCourseEntity::class,
         AppSettingsEntity::class,
     ],
-    version = 2,
+    version = 3,
     exportSchema = false,
 )
 abstract class GpaDatabase : RoomDatabase() {
@@ -55,6 +55,49 @@ abstract class GpaDatabase : RoomDatabase() {
             }
         }
 
+        val MIGRATION_2_3 = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `course_attempts_new` (
+                        `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                        `courseId` INTEGER NOT NULL,
+                        `semesterId` INTEGER NOT NULL,
+                        `attemptNumber` INTEGER NOT NULL,
+                        `gradeEntryMode` TEXT NOT NULL,
+                        `directScore10` REAL,
+                        `finalScore10` REAL,
+                        `isGraded` INTEGER NOT NULL,
+                        `note` TEXT NOT NULL,
+                        `isSample` INTEGER NOT NULL,
+                        `createdAt` INTEGER NOT NULL,
+                        FOREIGN KEY(`courseId`) REFERENCES `courses`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE,
+                        FOREIGN KEY(`semesterId`) REFERENCES `semesters`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE
+                    )
+                    """.trimIndent()
+                )
+                db.execSQL(
+                    """
+                    INSERT INTO `course_attempts_new` (
+                        `id`, `courseId`, `semesterId`, `attemptNumber`, `gradeEntryMode`,
+                        `directScore10`, `finalScore10`, `isGraded`, `note`, `isSample`, `createdAt`
+                    )
+                    SELECT
+                        `id`, `courseId`, `semesterId`, `attemptNumber`,
+                        CASE WHEN `gradeEntryMode` = 'SPECIAL' THEN 'DIRECT' ELSE `gradeEntryMode` END,
+                        CASE WHEN `gradeEntryMode` = 'SPECIAL' THEN 0.0 ELSE `directScore10` END,
+                        CASE WHEN `gradeEntryMode` = 'SPECIAL' THEN 0.0 ELSE `finalScore10` END,
+                        `isGraded`, `note`, `isSample`, `createdAt`
+                    FROM `course_attempts`
+                    """.trimIndent()
+                )
+                db.execSQL("DROP TABLE `course_attempts`")
+                db.execSQL("ALTER TABLE `course_attempts_new` RENAME TO `course_attempts`")
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_course_attempts_courseId` ON `course_attempts` (`courseId`)")
+                db.execSQL("CREATE INDEX IF NOT EXISTS `index_course_attempts_semesterId` ON `course_attempts` (`semesterId`)")
+            }
+        }
+
         fun getInstance(context: Context): GpaDatabase {
             return INSTANCE ?: synchronized(this) {
                 val instance = Room.databaseBuilder(
@@ -62,7 +105,7 @@ abstract class GpaDatabase : RoomDatabase() {
                     GpaDatabase::class.java,
                     "gpa_sinh_vien.db"
                 )
-                    .addMigrations(MIGRATION_1_2)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
                     .build()
                 INSTANCE = instance
                 instance

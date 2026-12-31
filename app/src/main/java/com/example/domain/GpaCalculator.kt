@@ -28,7 +28,7 @@ data class ResolvedCourseAttempt(
     val semester: SemesterEntity,
     val letterGrade: LetterGrade?,
     val gpa4: Double?,
-    val effectiveScore10: Double?, // 0.0 for CT/DC, rounded 1 decimal for numeric scores, null if ungraded
+    val effectiveScore10: Double?, // rounded 1 decimal for numeric scores, null if ungraded
     val isCountedInCumulative: Boolean,
     val totalAttemptsForCourse: Int,
 )
@@ -230,11 +230,6 @@ object GpaCalculator {
         val attempt = awc.attempt
         if (!attempt.isGraded) return null to null
 
-        val special = LetterGrade.fromSpecialCode(attempt.specialGrade)
-        if (special != null) {
-            return 0.0 to special
-        }
-
         val rawScore = attempt.finalScore10 ?: return null to null
         val roundedScore = roundTo1Decimal(rawScore)
         val letter = gradeScale.score10ToLetterGrade(roundedScore)
@@ -270,7 +265,6 @@ object GpaCalculator {
                     RetakePolicy.HIGHEST -> graded.maxWith(
                         compareBy<Triple<AttemptWithComponents, Double, LetterGrade>> { it.third.defaultGpa4 }
                             .thenBy { it.second }
-                            .thenBy { !it.third.isSpecial }
                             .thenBy { semesterOrderMap[it.first.attempt.semesterId] ?: -1 }
                             .thenBy { it.first.attempt.attemptNumber }
                             .thenBy { it.first.attempt.id }
@@ -303,7 +297,7 @@ object GpaCalculator {
             )
         }
 
-        // Semester summaries (each semester counts all graded attempts including CT/DC = 0.0)
+        // Semester summaries (each semester counts all graded attempts in that semester)
         val semesterSummaries = sortedSemesters.map { semester ->
             val semItems = resolvedAttempts.filter { it.semester.id == semester.id }
             val graded = semItems.filter { it.letterGrade != null && it.gpa4 != null && it.effectiveScore10 != null }
@@ -363,7 +357,7 @@ object GpaCalculator {
             ((passedCredits.toDouble() / safeProgramCredits) * 100.0).coerceIn(0.0, 100.0)
         } else 0.0
 
-        // Grade distribution (A+ .. F, plus CT, DC)
+        // Grade distribution (A+ .. F)
         val gradeDistribution = LetterGrade.entries.map { grade ->
             val matched = countedCumulative.filter { it.letterGrade == grade }
             val count = matched.size
@@ -410,8 +404,7 @@ object GpaCalculator {
         val retakeRecommendations = impactItems
             .filter { item ->
                 val g = item.resolved.letterGrade
-                g == LetterGrade.F || g == LetterGrade.CT || g == LetterGrade.DC ||
-                    g == LetterGrade.D || g == LetterGrade.D_PLUS || g == LetterGrade.C
+                g == LetterGrade.F || g == LetterGrade.D || g == LetterGrade.D_PLUS || g == LetterGrade.C
             }
             .sortedWith(
                 compareByDescending<CourseImpactItem> { it.resolved.letterGrade?.isPassed == false }
@@ -420,9 +413,7 @@ object GpaCalculator {
 
         val warnings = mutableListOf<String>()
         if (failedCourses.isNotEmpty()) {
-            val specialCount = failedCourses.count { it.letterGrade?.isSpecial == true }
-            val extra = if (specialCount > 0) " (trong đó có $specialCount môn CT/DC)" else ""
-            warnings.add("Bạn đang có ${failedCourses.size} môn không đạt$extra ($failedCredits tín chỉ không đạt) cần ưu tiên học lại.")
+            warnings.add("Bạn đang có ${failedCourses.size} môn không đạt ($failedCredits tín chỉ không đạt) cần ưu tiên học lại.")
         }
         if (hasGradedData && cumulativeGpa4 < 2.0) {
             warnings.add("Cảnh báo học vụ: GPA tích lũy đang dưới 2,00 (${Formatters.formatGpa(cumulativeGpa4)}). Hãy lập kế hoạch cải thiện sớm.")

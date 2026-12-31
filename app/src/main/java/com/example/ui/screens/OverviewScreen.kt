@@ -298,7 +298,7 @@ fun OverviewScreen(
                             value = "${summary.failedCredits} TC",
                             accentColor = if (summary.failedCredits > 0) semantic.gradeF else semantic.success,
                             icon = Icons.Rounded.ErrorOutline,
-                            supportingText = "${summary.failedCourseCount} môn F/CT/DC",
+                            supportingText = "${summary.failedCourseCount} môn điểm F",
                             modifier = Modifier.weight(1f),
                         )
                         MetricTile(
@@ -403,15 +403,15 @@ fun OverviewScreen(
                 item {
                     SectionHeader(
                         title = "Môn cần lưu ý cải thiện",
-                        subtitle = "Ưu tiên môn F/CT/DC và điểm thấp nhiều tín chỉ",
+                        subtitle = "Ưu tiên môn F và điểm thấp nhiều tín chỉ",
                     )
                 }
                 items(summary.retakeRecommendations.take(3), key = { it.resolved.course.id }) { item ->
                     val grade = item.resolved.letterGrade
-                    val scoreLabel = when {
-                        grade?.isSpecial == true -> grade.fullName
-                        item.resolved.effectiveScore10 != null -> "Điểm ${Formatters.formatScore10(item.resolved.effectiveScore10)}"
-                        else -> "Chưa có điểm"
+                    val scoreLabel = if (item.resolved.effectiveScore10 != null) {
+                        "Điểm ${Formatters.formatScore10(item.resolved.effectiveScore10)}"
+                    } else {
+                        "Chưa có điểm"
                     }
                     Surface(
                         modifier = Modifier

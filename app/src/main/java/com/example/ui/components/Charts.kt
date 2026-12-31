@@ -219,11 +219,7 @@ fun GradeDistributionBarChart(
                         horizontalArrangement = Arrangement.SpaceBetween,
                     ) {
                         Text(
-                            text = if (item.grade.isSpecial) {
-                                "${item.grade.fullName}: ${item.courseCount} môn • ${item.credits} TC"
-                            } else {
-                                "${item.courseCount} môn • ${item.credits} TC"
-                            },
+                            text = "${item.courseCount} môn • ${item.credits} TC",
                             style = MaterialTheme.typography.bodySmall,
                             fontWeight = FontWeight.Medium,
                             color = MaterialTheme.colorScheme.onSurface,

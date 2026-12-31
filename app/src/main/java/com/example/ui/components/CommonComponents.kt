@@ -50,7 +50,7 @@ fun gradeColor(grade: LetterGrade?): Color {
         LetterGrade.C -> semantic.gradeC.copy(alpha = 0.85f)
         LetterGrade.D_PLUS -> semantic.gradeD
         LetterGrade.D -> semantic.gradeD.copy(alpha = 0.85f)
-        LetterGrade.F, LetterGrade.CT, LetterGrade.DC -> semantic.gradeF
+        LetterGrade.F -> semantic.gradeF
         null -> semantic.gradeNone
     }
 }

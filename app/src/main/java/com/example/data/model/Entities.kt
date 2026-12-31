@@ -56,7 +56,6 @@ data class CourseAttemptEntity(
     val gradeEntryMode: String = GradeEntryMode.DIRECT.storageValue,
     val directScore10: Double? = null,
     val finalScore10: Double? = null,
-    val specialGrade: String? = null, // "CT" (cấm thi) hoặc "DC" (đình chỉ thi)
     val isGraded: Boolean = true,
     val note: String = "",
     val isSample: Boolean = false,

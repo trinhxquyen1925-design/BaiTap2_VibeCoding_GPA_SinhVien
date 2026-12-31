@@ -149,16 +149,8 @@ fun CourseDetailScreen(
                                         style = MaterialTheme.typography.bodyMedium,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     )
-                                    val countedLetter = countedAttempt?.letterGrade
                                     val score10 = countedAttempt?.effectiveScore10
-                                    if (countedLetter?.isSpecial == true) {
-                                        Text(
-                                            text = "${countedLetter.label} – ${countedLetter.fullName} (tính 0,0 hệ 10 • 0,00 hệ 4, không đạt)",
-                                            style = MaterialTheme.typography.titleSmall,
-                                            fontWeight = FontWeight.SemiBold,
-                                            color = MaterialTheme.colorScheme.error,
-                                        )
-                                    } else if (score10 != null && countedLetter != null) {
+                                    if (score10 != null && countedAttempt.letterGrade != null) {
                                         Text(
                                             text = "Điểm tích lũy: ${Formatters.formatScore10(score10)}/10 (${Formatters.formatGpa(countedAttempt.gpa4 ?: 0.0)}/4,0)",
                                             style = MaterialTheme.typography.titleSmall,
@@ -293,13 +285,13 @@ private fun AttemptHistoryCard(
                             fontWeight = FontWeight.Bold,
                         )
                         Text(
-                            text = when {
-                                item.letterGrade?.isSpecial == true -> "${item.letterGrade.fullName} • Tính như điểm 0"
-                                item.effectiveScore10 != null -> "${Formatters.formatScore10(item.effectiveScore10)}/10 • ${mode.displayName}"
-                                else -> "Chưa có điểm"
+                            text = if (item.effectiveScore10 != null) {
+                                "${Formatters.formatScore10(item.effectiveScore10)}/10 • ${mode.displayName}"
+                            } else {
+                                "Chưa có điểm"
                             },
                             style = MaterialTheme.typography.bodySmall,
-                            color = if (item.letterGrade?.isSpecial == true) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
                 }
@@ -312,7 +304,7 @@ private fun AttemptHistoryCard(
                 }
             }
 
-            if (attempt.isGraded && item.letterGrade?.isSpecial != true && components.isNotEmpty()) {
+            if (attempt.isGraded && components.isNotEmpty()) {
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(

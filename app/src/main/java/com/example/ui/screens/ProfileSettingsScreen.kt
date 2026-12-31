@@ -331,7 +331,6 @@ fun ProfileSettingsScreen(
                             ScaleRow("D+ (1,5)", "${Formatters.formatScore10(s.dPlusMin)} – ${Formatters.formatScore10(s.cMin - 0.1)} • Đạt")
                             ScaleRow("D  (1,0)", "${Formatters.formatScore10(s.dMin)} – ${Formatters.formatScore10(s.dPlusMin - 0.1)} • Đạt")
                             ScaleRow("F  (0,0)", "Dưới ${Formatters.formatScore10(s.dMin)} • Không đạt")
-                            ScaleRow("CT / DC", "Cấm thi / Đình chỉ thi • Tính 0,0, Không đạt")
                         }
                     }
                 }
@@ -447,7 +446,7 @@ fun ProfileSettingsScreen(
     if (showSeedConfirm) {
         ConfirmDialog(
             title = "Tạo lại dữ liệu mẫu?",
-            message = "Ứng dụng sẽ làm mới bộ dữ liệu mẫu gồm 4 học kỳ, 26 môn học (đủ A+ đến F, CT, học lại, cải thiện và môn chưa điểm). Dữ liệu bạn tự nhập không bị xóa.",
+            message = "Ứng dụng sẽ làm mới bộ dữ liệu mẫu gồm 4 học kỳ, 26 môn học (đủ A+ đến F, học lại, cải thiện và môn chưa điểm). Dữ liệu bạn tự nhập không bị xóa.",
             confirmLabel = "Tạo dữ liệu mẫu",
             onConfirm = {
                 showSeedConfirm = false

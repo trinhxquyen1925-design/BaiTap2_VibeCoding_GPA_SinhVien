@@ -30,7 +30,6 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -62,7 +61,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.data.model.ComponentInput
 import com.example.data.model.GradeEntryMode
-import com.example.data.model.LetterGrade
 import com.example.domain.Formatters
 import com.example.domain.GpaCalculator
 import com.example.ui.GpaUiState
@@ -95,7 +93,6 @@ fun CourseFormScreen(
         isGraded: Boolean,
         gradeEntryMode: GradeEntryMode,
         directScore10: Double?,
-        specialGrade: String?,
         components: List<ComponentInput>,
         note: String,
         isRetake: Boolean,
@@ -126,21 +123,13 @@ fun CourseFormScreen(
     }
     var entryMode by remember(existingAttempt?.attempt?.id, isRetake) {
         mutableStateOf(
-            when {
-                isRetake -> GradeEntryMode.DIRECT
-                existingAttempt?.attempt?.specialGrade != null -> GradeEntryMode.SPECIAL
-                else -> GradeEntryMode.fromStorage(existingAttempt?.attempt?.gradeEntryMode)
-            }
-        )
-    }
-    var selectedSpecialGrade by remember(existingAttempt?.attempt?.id, isRetake) {
-        mutableStateOf(
-            if (isRetake) "CT" else existingAttempt?.attempt?.specialGrade ?: "CT"
+            if (isRetake) GradeEntryMode.DIRECT
+            else GradeEntryMode.fromStorage(existingAttempt?.attempt?.gradeEntryMode)
         )
     }
     var directScoreText by remember(existingAttempt?.attempt?.id, isRetake) {
         mutableStateOf(
-            if (isRetake || existingAttempt?.attempt?.specialGrade != null) ""
+            if (isRetake) ""
             else existingAttempt?.attempt?.directScore10?.let { Formatters.formatScore10(it) }
                 ?: existingAttempt?.attempt?.finalScore10?.let { Formatters.formatScore10(it) }
                 ?: ""
@@ -197,18 +186,15 @@ fun CourseFormScreen(
 
     val previewFinalScore = when {
         !isGraded -> null
-        entryMode == GradeEntryMode.SPECIAL -> 0.0
         entryMode == GradeEntryMode.DIRECT ->
             Formatters.parseDecimalInput(directScoreText)
                 ?.takeIf { it in 0.0..10.0 }
                 ?.let { GpaCalculator.roundTo1Decimal(it) }
         else -> componentPreview?.finalScore10
     }
-    val previewLetter = when {
-        !isGraded -> null
-        entryMode == GradeEntryMode.SPECIAL -> LetterGrade.fromSpecialCode(selectedSpecialGrade)
-        else -> previewFinalScore?.let { state.gradeScale.score10ToLetterGrade(it) }
-    }
+    val previewLetter = if (isGraded) {
+        previewFinalScore?.let { state.gradeScale.score10ToLetterGrade(it) }
+    } else null
     val semantic = LocalSemanticColors.current
 
     val title = when {
@@ -420,26 +406,6 @@ fun CourseFormScreen(
                                         )
                                     }
 
-                                    GradeEntryMode.SPECIAL -> {
-                                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                                            Text(
-                                                text = "Chọn điểm đặc biệt (tính như điểm 0, không đạt tín chỉ):",
-                                                style = MaterialTheme.typography.bodySmall,
-                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                            )
-                                            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                                LetterGrade.specialEntries.forEach { sp ->
-                                                    FilterChip(
-                                                        selected = selectedSpecialGrade == sp.label,
-                                                        onClick = { selectedSpecialGrade = sp.label },
-                                                        label = { Text("${sp.label} – ${sp.fullName}") },
-                                                        modifier = Modifier.testTag("special_grade_${sp.label.lowercase()}"),
-                                                    )
-                                                }
-                                            }
-                                        }
-                                    }
-
                                     GradeEntryMode.COMPONENT -> {
                                         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                                             Text(
@@ -597,11 +563,7 @@ fun CourseFormScreen(
                                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                                 )
                                                 Text(
-                                                    text = if (previewLetter.isSpecial) {
-                                                        "${previewLetter.label} (${previewLetter.fullName}) → Tính 0,0 hệ 10 • 0,00 hệ 4"
-                                                    } else {
-                                                        "${Formatters.formatScore10(previewFinalScore)} / 10 → ${previewLetter.label} (${Formatters.formatGpa(previewLetter.defaultGpa4)} hệ 4)"
-                                                    },
+                                                    text = "${Formatters.formatScore10(previewFinalScore)} / 10 → ${previewLetter.label} (${Formatters.formatGpa(previewLetter.defaultGpa4)} hệ 4)",
                                                     style = MaterialTheme.typography.titleSmall,
                                                     fontWeight = FontWeight.Bold,
                                                     color = MaterialTheme.colorScheme.onSurface,
@@ -654,23 +616,6 @@ fun CourseFormScreen(
                                 trimmedName.isEmpty() -> formError = "Tên môn học không được để trống."
                                 credits == null || credits <= 0 -> formError = "Số tín chỉ phải là số nguyên lớn hơn 0."
                                 selectedSemesterId <= 0L -> formError = "Vui lòng chọn hoặc tạo một học kỳ."
-                                isGraded && entryMode == GradeEntryMode.SPECIAL -> {
-                                    onSave(
-                                        existingCourse?.id,
-                                        existingAttempt?.attempt?.id,
-                                        courseCode.ifBlank { "MH${(100..999).random()}" },
-                                        trimmedName,
-                                        credits,
-                                        selectedSemesterId,
-                                        true,
-                                        GradeEntryMode.SPECIAL,
-                                        null,
-                                        selectedSpecialGrade,
-                                        emptyList(),
-                                        note,
-                                        isRetake,
-                                    )
-                                }
                                 isGraded && entryMode == GradeEntryMode.DIRECT -> {
                                     val score = Formatters.parseDecimalInput(directScoreText)
                                     if (score == null || score < 0.0 || score > 10.0) {
@@ -686,7 +631,6 @@ fun CourseFormScreen(
                                             true,
                                             GradeEntryMode.DIRECT,
                                             GpaCalculator.roundTo1Decimal(score),
-                                            null,
                                             emptyList(),
                                             note,
                                             isRetake,
@@ -709,7 +653,6 @@ fun CourseFormScreen(
                                             true,
                                             GradeEntryMode.COMPONENT,
                                             null,
-                                            null,
                                             parsedComponentInputs,
                                             note,
                                             isRetake,
@@ -726,7 +669,6 @@ fun CourseFormScreen(
                                         selectedSemesterId,
                                         false,
                                         GradeEntryMode.DIRECT,
-                                        null,
                                         null,
                                         emptyList(),
                                         note,

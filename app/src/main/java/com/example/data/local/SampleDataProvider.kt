@@ -21,7 +21,6 @@ object SampleDataProvider {
         val semesterIndex: Int, // 0..3
         val isGraded: Boolean = true,
         val directScore10: Double? = null,
-        val specialGrade: String? = null,
         val components: List<Triple<String, Double, Double>>? = null, // name, weight%, score10
         val note: String = "",
     )
@@ -35,7 +34,6 @@ object SampleDataProvider {
 
     // 26 distinct courses across 4 semesters (29 attempts total):
     // Includes ALL 9 TNUT levels: A+, A, B+, B, C+, C, D+, D, F
-    // Plus 1 CT (cấm thi) course to demonstrate special grade handling
     // - Failed & retaken & passed: Giải tích 2 (F -> B+)
     // - Improved retake: Lập trình hướng đối tượng (D -> A)
     // - Retake where latest < highest: Toán rời rạc (C -> D+) to demonstrate retake policy switching
@@ -196,7 +194,7 @@ object SampleDataProvider {
         ),
         SampleCourseSeed(
             code = "LAW101", name = "Pháp luật đại cương", credits = 2,
-            attempts = listOf(SampleAttemptSeed(semesterIndex = 3, specialGrade = "CT", note = "Mẫu điểm cấm thi (tính như 0)")) // CT (0.0)
+            attempts = listOf(SampleAttemptSeed(semesterIndex = 3, directScore10 = 6.9)) // C+ (2.5)
         ),
         SampleCourseSeed(
             code = "IT301", name = "Lập trình thiết bị di động", credits = 3,
@@ -252,15 +250,9 @@ object SampleDataProvider {
             )
             seed.attempts.forEachIndexed { attemptIdx, attemptSeed ->
                 val components = attemptSeed.components
-                val special = attemptSeed.specialGrade
-                val mode = when {
-                    special != null -> GradeEntryMode.SPECIAL
-                    components != null -> GradeEntryMode.COMPONENT
-                    else -> GradeEntryMode.DIRECT
-                }
+                val mode = if (components != null) GradeEntryMode.COMPONENT else GradeEntryMode.DIRECT
                 val finalScore = when {
                     !attemptSeed.isGraded -> null
-                    special != null -> 0.0
                     components != null -> GpaCalculator.calculateWeightedScore10Rounded(
                         components.map { (_, w, s) -> w to s }
                     )
@@ -274,14 +266,13 @@ object SampleDataProvider {
                         gradeEntryMode = mode.storageValue,
                         directScore10 = if (mode == GradeEntryMode.DIRECT && attemptSeed.isGraded) finalScore else null,
                         finalScore10 = finalScore,
-                        specialGrade = if (attemptSeed.isGraded) special else null,
                         isGraded = attemptSeed.isGraded,
                         note = attemptSeed.note,
                         isSample = true,
                         createdAt = baseTime + courseIdx * 1000L + attemptIdx * 500L,
                     )
                 )
-                if (components != null && attemptSeed.isGraded && special == null) {
+                if (components != null && attemptSeed.isGraded) {
                     dao.insertComponents(
                         components.mapIndexed { compIdx, (name, weight, score) ->
                             ComponentScoreEntity(

@@ -49,7 +49,7 @@ class ExampleRobolectricTest {
     }
 
     @Test
-    fun sampleDataContainsAllTnutGradesAndCt() = runBlocking {
+    fun sampleDataContainsAllTnutGrades() = runBlocking {
         SampleDataProvider.seedInto(database.gpaDao())
         val semesters = repository.semesters.first()
         val courses = repository.courses.first()
@@ -77,11 +77,12 @@ class ExampleRobolectricTest {
         )
 
         val presentAttemptGrades = highest.resolvedAttempts.mapNotNull { it.letterGrade }.toSet()
-        LetterGrade.regularEntries.forEach { grade ->
+        LetterGrade.entries.forEach { grade ->
             assertTrue("Missing sample grade ${grade.label}", presentAttemptGrades.contains(grade))
         }
-        assertTrue("Missing sample CT grade", presentAttemptGrades.contains(LetterGrade.CT))
-        assertTrue(highest.failedCourseCount >= 2)
+        val lawCourse = highest.resolvedAttempts.first { it.course.courseCode == "LAW101" }
+        assertEquals(LetterGrade.C_PLUS, lawCourse.letterGrade)
+        assertEquals(1, highest.failedCourseCount)
         assertTrue(highest.ungradedCourseCount >= 1)
         assertTrue(highest.cumulativeGpa4 > latest.cumulativeGpa4)
 

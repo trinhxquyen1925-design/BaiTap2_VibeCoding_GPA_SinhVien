@@ -4,8 +4,6 @@ enum class LetterGrade(
     val label: String,
     val defaultGpa4: Double,
     val isPassed: Boolean,
-    val isSpecial: Boolean = false,
-    val fullName: String = label,
 ) {
     A_PLUS("A+", 4.0, true),
     A("A", 3.7, true),
@@ -15,19 +13,11 @@ enum class LetterGrade(
     C("C", 2.0, true),
     D_PLUS("D+", 1.5, true),
     D("D", 1.0, true),
-    F("F", 0.0, false),
-    CT("CT", 0.0, false, isSpecial = true, fullName = "Cấm thi"),
-    DC("DC", 0.0, false, isSpecial = true, fullName = "Đình chỉ thi");
+    F("F", 0.0, false);
 
     companion object {
-        val regularEntries: List<LetterGrade> = entries.filter { !it.isSpecial }
-        val specialEntries: List<LetterGrade> = entries.filter { it.isSpecial }
-
         fun fromLabel(label: String?): LetterGrade? =
             if (label == null) null else entries.find { it.label == label }
-
-        fun fromSpecialCode(code: String?): LetterGrade? =
-            if (code == null) null else specialEntries.find { it.label == code }
     }
 }
 
@@ -51,8 +41,7 @@ enum class RetakePolicy(val storageValue: String, val displayName: String, val d
 
 enum class GradeEntryMode(val storageValue: String, val displayName: String) {
     DIRECT("DIRECT", "Nhập trực tiếp"),
-    COMPONENT("COMPONENT", "Thành phần"),
-    SPECIAL("SPECIAL", "CT / DC");
+    COMPONENT("COMPONENT", "Thành phần");
 
     companion object {
         fun fromStorage(value: String?): GradeEntryMode =

@@ -91,7 +91,6 @@ class GpaRepository(private val database: GpaDatabase) {
         isGraded: Boolean,
         gradeEntryMode: GradeEntryMode,
         directScore10: Double?,
-        specialGrade: String?,
         components: List<ComponentInput>,
         note: String,
         isRetake: Boolean,
@@ -100,10 +99,8 @@ class GpaRepository(private val database: GpaDatabase) {
             val roundedComponents = components.map {
                 it.copy(score10 = GpaCalculator.roundTo1Decimal(it.score10))
             }
-            val effectiveSpecial = if (isGraded && gradeEntryMode == GradeEntryMode.SPECIAL) specialGrade else null
             val computedFinalScore = when {
                 !isGraded -> null
-                gradeEntryMode == GradeEntryMode.SPECIAL -> 0.0
                 gradeEntryMode == GradeEntryMode.COMPONENT ->
                     GpaCalculator.calculateWeightedScore10Rounded(
                         roundedComponents.map { it.weightPercent to it.score10 }
@@ -156,7 +153,6 @@ class GpaRepository(private val database: GpaDatabase) {
                     gradeEntryMode = gradeEntryMode.storageValue,
                     directScore10 = if (gradeEntryMode == GradeEntryMode.DIRECT && isGraded) computedFinalScore else null,
                     finalScore10 = computedFinalScore,
-                    specialGrade = effectiveSpecial,
                     isGraded = isGraded,
                     note = note.trim(),
                     isSample = oldAttempt?.isSample ?: false,
@@ -176,7 +172,6 @@ class GpaRepository(private val database: GpaDatabase) {
                         gradeEntryMode = gradeEntryMode.storageValue,
                         directScore10 = if (gradeEntryMode == GradeEntryMode.DIRECT && isGraded) computedFinalScore else null,
                         finalScore10 = computedFinalScore,
-                        specialGrade = effectiveSpecial,
                         isGraded = isGraded,
                         note = note.trim(),
                         isSample = false,
@@ -262,7 +257,6 @@ class GpaRepository(private val database: GpaDatabase) {
                     gradeEntryMode = GradeEntryMode.DIRECT.storageValue,
                     directScore10 = if (saveAsGraded) rounded else null,
                     finalScore10 = if (saveAsGraded) rounded else null,
-                    specialGrade = null,
                     isGraded = saveAsGraded,
                     note = "Chuyển từ mô phỏng học kỳ tới",
                     isSample = false,

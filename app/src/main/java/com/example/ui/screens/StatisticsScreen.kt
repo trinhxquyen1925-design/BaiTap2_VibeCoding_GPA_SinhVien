@@ -205,11 +205,9 @@ private fun ImpactCourseRow(
     onClick: () -> Unit,
 ) {
     val grade = item.resolved.letterGrade
-    val scoreText = when {
-        grade?.isSpecial == true -> grade.fullName
-        item.resolved.effectiveScore10 != null -> "${Formatters.formatScore10(item.resolved.effectiveScore10)}/10"
-        else -> "–"
-    }
+    val scoreText = item.resolved.effectiveScore10?.let {
+        "${Formatters.formatScore10(it)}/10"
+    } ?: "–"
     Surface(
         modifier = Modifier
             .fillMaxWidth()
