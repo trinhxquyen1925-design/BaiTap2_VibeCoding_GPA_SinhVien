@@ -1,6 +1,5 @@
 <resources>
     <string name="app_name">GPA Sinh Viên</string>
-    <string name="app_tagline">Hiểu điểm của mình, chủ động tương lai</string>
     <string name="app_offline_badge">Hoạt động hoàn toàn ngoại tuyến</string>
 
     <string name="nav_overview">Tổng quan</string>
@@ -37,7 +36,7 @@
     <string name="no_data">Chưa có dữ liệu</string>
     <string name="not_graded">Chưa có điểm</string>
     <string name="passed">Đạt</string>
-    <string name="failed">Chưa đạt</string>
+    <string name="failed">Không đạt</string>
     <string name="retake_policy_highest">Điểm cao nhất</string>
     <string name="retake_policy_latest">Lần học gần nhất</string>
     <string name="sample_badge">Dữ liệu mẫu</string>

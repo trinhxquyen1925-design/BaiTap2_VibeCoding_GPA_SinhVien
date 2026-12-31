@@ -103,7 +103,7 @@ fun CoursesScreen(
                 val matchesStatus = when (passFilter) {
                     PassStatusFilter.ALL -> true
                     PassStatusFilter.PASSED -> item.letterGrade?.isPassed == true
-                    PassStatusFilter.FAILED -> item.letterGrade == LetterGrade.F
+                    PassStatusFilter.FAILED -> item.letterGrade != null && !item.letterGrade.isPassed
                     PassStatusFilter.NOT_GRADED -> item.letterGrade == null
                 }
                 matchesSearch && matchesSem && matchesGrade && matchesStatus
@@ -119,12 +119,12 @@ fun CoursesScreen(
                 )
                 CourseSortOption.SCORE_DESC -> list.sortedWith(
                     compareByDescending<ResolvedCourseAttempt> {
-                        if (it.attemptWithComponents.attempt.isGraded) it.attemptWithComponents.attempt.finalScore10 ?: -1.0 else -1.0
+                        it.effectiveScore10 ?: -1.0
                     }.thenBy { it.course.name }
                 )
                 CourseSortOption.SCORE_ASC -> list.sortedWith(
                     compareBy<ResolvedCourseAttempt> {
-                        if (it.attemptWithComponents.attempt.isGraded) it.attemptWithComponents.attempt.finalScore10 ?: 99.0 else 99.0
+                        it.effectiveScore10 ?: 99.0
                     }.thenBy { it.course.name }
                 )
             }
@@ -303,7 +303,7 @@ fun CoursesScreen(
                                 onClick = {
                                     selectedLetterGrade = if (selectedLetterGrade == grade.label) null else grade.label
                                 },
-                                label = { Text("Điểm ${grade.label}") },
+                                label = { Text(grade.label) },
                             )
                         }
                     }
@@ -358,6 +358,7 @@ private fun CourseAttemptCard(
     val attempt = item.attemptWithComponents.attempt
     val isRetake = item.totalAttemptsForCourse > 1
 
+    val isFailed = item.letterGrade != null && !item.letterGrade.isPassed
     Surface(
         modifier = Modifier
             .fillMaxWidth()
@@ -368,7 +369,7 @@ private fun CourseAttemptCard(
         color = MaterialTheme.colorScheme.surface,
         border = BorderStroke(
             width = 1.dp,
-            color = if (item.letterGrade == LetterGrade.F) semantic.gradeF.copy(alpha = 0.4f)
+            color = if (isFailed) semantic.gradeF.copy(alpha = 0.4f)
             else MaterialTheme.colorScheme.outlineVariant,
         ),
     ) {
@@ -400,15 +401,21 @@ private fun CourseAttemptCard(
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    if (!attempt.isGraded || attempt.finalScore10 == null) {
+                    if (item.letterGrade == null) {
                         StatusPill(
                             text = "Chưa có điểm",
                             containerColor = MaterialTheme.colorScheme.surfaceVariant,
                             contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
-                    } else if (item.letterGrade == LetterGrade.F) {
+                    } else if (item.letterGrade.isSpecial) {
                         StatusPill(
-                            text = "Chưa đạt",
+                            text = "${item.letterGrade.fullName} (Không đạt)",
+                            containerColor = MaterialTheme.colorScheme.errorContainer,
+                            contentColor = MaterialTheme.colorScheme.onErrorContainer,
+                        )
+                    } else if (!item.letterGrade.isPassed) {
+                        StatusPill(
+                            text = "Không đạt",
                             containerColor = MaterialTheme.colorScheme.errorContainer,
                             contentColor = MaterialTheme.colorScheme.onErrorContainer,
                         )
@@ -444,7 +451,7 @@ private fun CourseAttemptCard(
                             }
                         }
                     }
-                    if (attempt.isGraded && !item.isCountedInCumulative) {
+                    if (item.letterGrade != null && !item.isCountedInCumulative) {
                         StatusPill(
                             text = "Không tính TL",
                             containerColor = MaterialTheme.colorScheme.surfaceVariant,
@@ -455,14 +462,14 @@ private fun CourseAttemptCard(
             }
             Column(horizontalAlignment = Alignment.End) {
                 Text(
-                    text = if (attempt.isGraded && attempt.finalScore10 != null) {
-                        Formatters.formatScore10(attempt.finalScore10)
-                    } else {
-                        "–"
+                    text = when {
+                        item.letterGrade?.isSpecial == true -> item.letterGrade.label
+                        item.effectiveScore10 != null -> Formatters.formatScore10(item.effectiveScore10)
+                        else -> "–"
                     },
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface,
+                    color = if (item.letterGrade?.isSpecial == true) semantic.gradeF else MaterialTheme.colorScheme.onSurface,
                 )
                 Text(
                     text = if (item.gpa4 != null) "${Formatters.formatGpa(item.gpa4)} / 4" else "hệ 10",

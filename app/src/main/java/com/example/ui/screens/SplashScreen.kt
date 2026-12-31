@@ -41,13 +41,13 @@ import kotlinx.coroutines.delay
 @Composable
 fun SplashScreen(onFinished: () -> Unit) {
     val semantic = LocalSemanticColors.current
-    val scale = remember { Animatable(0.82f) }
+    val scale = remember { Animatable(0.84f) }
     val alpha = remember { Animatable(0f) }
 
     LaunchedEffect(Unit) {
-        scale.animateTo(1f, animationSpec = tween(550, easing = FastOutSlowInEasing))
-        alpha.animateTo(1f, animationSpec = tween(420))
-        delay(950)
+        scale.animateTo(1f, animationSpec = tween(500, easing = FastOutSlowInEasing))
+        alpha.animateTo(1f, animationSpec = tween(380))
+        delay(850)
         onFinished()
     }
 
@@ -103,15 +103,7 @@ fun SplashScreen(onFinished: () -> Unit) {
                 color = Color.White,
                 textAlign = TextAlign.Center,
             )
-            Spacer(modifier = Modifier.height(10.dp))
-            Text(
-                text = stringResource(R.string.app_tagline),
-                style = MaterialTheme.typography.titleMedium,
-                color = Color.White.copy(alpha = 0.9f),
-                textAlign = TextAlign.Center,
-                modifier = Modifier.alpha(alpha.value),
-            )
-            Spacer(modifier = Modifier.height(28.dp))
+            Spacer(modifier = Modifier.height(20.dp))
             Surface(
                 color = Color.White.copy(alpha = 0.15f),
                 shape = RoundedCornerShape(50),

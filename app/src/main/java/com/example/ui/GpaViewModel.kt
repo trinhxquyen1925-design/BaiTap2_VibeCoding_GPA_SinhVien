@@ -193,9 +193,13 @@ class GpaViewModel(private val repository: GpaRepository) : ViewModel() {
             val current = (uiState.value as? GpaUiState.Ready)?.settings ?: return@launch
             repository.updateSettings(
                 current.copy(
+                    gradeAPlusMin = scale.aPlusMin,
                     gradeAMin = scale.aMin,
+                    gradeBPlusMin = scale.bPlusMin,
                     gradeBMin = scale.bMin,
+                    gradeCPlusMin = scale.cPlusMin,
                     gradeCMin = scale.cMin,
+                    gradeDPlusMin = scale.dPlusMin,
                     gradeDMin = scale.dMin,
                 )
             )
@@ -203,7 +207,6 @@ class GpaViewModel(private val repository: GpaRepository) : ViewModel() {
         }
     }
 
-    // Semesters
     fun saveSemester(id: Long = 0L, name: String, academicYear: String, displayOrder: Int) {
         viewModelScope.launch {
             repository.saveSemester(id, name, academicYear, displayOrder)
@@ -221,7 +224,6 @@ class GpaViewModel(private val repository: GpaRepository) : ViewModel() {
     suspend fun countAttemptsInSemester(semesterId: Long): Int =
         repository.countAttemptsInSemester(semesterId)
 
-    // Courses & attempts
     fun saveCourseAndAttempt(
         existingCourseId: Long?,
         existingAttemptId: Long?,
@@ -232,6 +234,7 @@ class GpaViewModel(private val repository: GpaRepository) : ViewModel() {
         isGraded: Boolean,
         gradeEntryMode: GradeEntryMode,
         directScore10: Double?,
+        specialGrade: String?,
         components: List<ComponentInput>,
         note: String,
         isRetake: Boolean,
@@ -248,6 +251,7 @@ class GpaViewModel(private val repository: GpaRepository) : ViewModel() {
                 isGraded = isGraded,
                 gradeEntryMode = gradeEntryMode,
                 directScore10 = directScore10,
+                specialGrade = specialGrade,
                 components = components,
                 note = note,
                 isRetake = isRetake,
@@ -276,7 +280,6 @@ class GpaViewModel(private val repository: GpaRepository) : ViewModel() {
         }
     }
 
-    // Simulations
     fun addSimulatedCourse(name: String, code: String, credits: Int, expectedScore10: Double, note: String) {
         viewModelScope.launch {
             repository.saveSimulatedCourse(
@@ -317,18 +320,17 @@ class GpaViewModel(private val repository: GpaRepository) : ViewModel() {
         }
     }
 
-    // Sample & Wipe
     fun createSampleData() {
         viewModelScope.launch {
             repository.createSampleData()
-            _events.emit("Đã tạo dữ liệu mẫu gồm 4 học kỳ và 26 môn học.")
+            _events.emit("Đã tạo lại dữ liệu mẫu gồm 4 học kỳ và 26 môn học.")
         }
     }
 
     fun clearSampleData() {
         viewModelScope.launch {
             repository.clearSampleData()
-            _events.emit("Đã xóa toàn bộ dữ liệu mẫu. Dữ liệu cá nhân của bạn được giữ nguyên.")
+            _events.emit("Đã xóa toàn bộ dữ liệu mẫu. Dữ liệu cá nhân được giữ nguyên.")
         }
     }
 

@@ -42,11 +42,15 @@ import com.example.ui.theme.LocalSemanticColors
 fun gradeColor(grade: LetterGrade?): Color {
     val semantic = LocalSemanticColors.current
     return when (grade) {
-        LetterGrade.A -> semantic.gradeA
-        LetterGrade.B -> semantic.gradeB
-        LetterGrade.C -> semantic.gradeC
-        LetterGrade.D -> semantic.gradeD
-        LetterGrade.F -> semantic.gradeF
+        LetterGrade.A_PLUS -> semantic.gradeA
+        LetterGrade.A -> semantic.gradeA.copy(alpha = 0.85f)
+        LetterGrade.B_PLUS -> semantic.gradeB
+        LetterGrade.B -> semantic.gradeB.copy(alpha = 0.85f)
+        LetterGrade.C_PLUS -> semantic.gradeC
+        LetterGrade.C -> semantic.gradeC.copy(alpha = 0.85f)
+        LetterGrade.D_PLUS -> semantic.gradeD
+        LetterGrade.D -> semantic.gradeD.copy(alpha = 0.85f)
+        LetterGrade.F, LetterGrade.CT, LetterGrade.DC -> semantic.gradeF
         null -> semantic.gradeNone
     }
 }
@@ -67,13 +71,14 @@ fun GradeBadge(
     ) {
         Text(
             text = grade?.label ?: "–",
-            style = if (size >= 48.dp) {
-                MaterialTheme.typography.headlineMedium
+            style = if (size >= 56.dp) {
+                MaterialTheme.typography.titleLarge
             } else {
-                MaterialTheme.typography.titleMedium
+                MaterialTheme.typography.titleSmall
             },
             fontWeight = FontWeight.Bold,
             color = color,
+            maxLines = 1,
         )
     }
 }

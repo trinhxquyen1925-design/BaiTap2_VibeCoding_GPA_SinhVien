@@ -11,14 +11,15 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.DeleteForever
@@ -142,7 +143,7 @@ fun ProfileSettingsScreen(
                             value = studentName,
                             onValueChange = { studentName = it },
                             label = { Text("Họ và tên hiển thị") },
-                            placeholder = { Text("VD: Trịnh Xuân Quyền") },
+                            placeholder = { Text("VD: Nguyễn Văn A") },
                             singleLine = true,
                             shape = RoundedCornerShape(14.dp),
                             modifier = Modifier.fillMaxWidth(),
@@ -237,7 +238,6 @@ fun ProfileSettingsScreen(
                     ) {
                         SectionHeader(title = "Quy tắc tính điểm & Giao diện")
 
-                        // Dark mode switch
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween,
@@ -263,7 +263,6 @@ fun ProfileSettingsScreen(
 
                         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 
-                        // Retake policy radio options
                         Text(
                             text = "Cách tính tích lũy khi học lại / cải thiện",
                             style = MaterialTheme.typography.titleSmall,
@@ -298,7 +297,6 @@ fun ProfileSettingsScreen(
 
                         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
 
-                        // Grade scale summary + edit button
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween,
@@ -307,9 +305,13 @@ fun ProfileSettingsScreen(
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                modifier = Modifier.weight(1f),
                             ) {
                                 Icon(Icons.Rounded.Grade, contentDescription = null, tint = MaterialTheme.colorScheme.secondary)
-                                Text("Thang quy đổi điểm", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                                Column {
+                                    Text("Thang quy đổi điểm TNUT", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                                    Text("Điểm học phần làm tròn 1 chữ số thập phân", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                }
                             }
                             TextButton(
                                 onClick = { showGradeScaleDialog = true },
@@ -320,11 +322,16 @@ fun ProfileSettingsScreen(
                         }
                         val s = state.gradeScale
                         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            ScaleRow("A (4,0)", "≥ ${Formatters.formatScore10Compact(s.aMin)} đến 10,0")
-                            ScaleRow("B (3,0)", "${Formatters.formatScore10Compact(s.bMin)} đến < ${Formatters.formatScore10Compact(s.aMin)}")
-                            ScaleRow("C (2,0)", "${Formatters.formatScore10Compact(s.cMin)} đến < ${Formatters.formatScore10Compact(s.bMin)}")
-                            ScaleRow("D (1,0)", "${Formatters.formatScore10Compact(s.dMin)} đến < ${Formatters.formatScore10Compact(s.cMin)}")
-                            ScaleRow("F (0,0)", "< ${Formatters.formatScore10Compact(s.dMin)} (Chưa đạt)")
+                            ScaleRow("A+ (4,0)", "${Formatters.formatScore10(s.aPlusMin)} – 10,0 • Đạt")
+                            ScaleRow("A  (3,7)", "${Formatters.formatScore10(s.aMin)} – ${Formatters.formatScore10(s.aPlusMin - 0.1)} • Đạt")
+                            ScaleRow("B+ (3,5)", "${Formatters.formatScore10(s.bPlusMin)} – ${Formatters.formatScore10(s.aMin - 0.1)} • Đạt")
+                            ScaleRow("B  (3,0)", "${Formatters.formatScore10(s.bMin)} – ${Formatters.formatScore10(s.bPlusMin - 0.1)} • Đạt")
+                            ScaleRow("C+ (2,5)", "${Formatters.formatScore10(s.cPlusMin)} – ${Formatters.formatScore10(s.bMin - 0.1)} • Đạt")
+                            ScaleRow("C  (2,0)", "${Formatters.formatScore10(s.cMin)} – ${Formatters.formatScore10(s.cPlusMin - 0.1)} • Đạt")
+                            ScaleRow("D+ (1,5)", "${Formatters.formatScore10(s.dPlusMin)} – ${Formatters.formatScore10(s.cMin - 0.1)} • Đạt")
+                            ScaleRow("D  (1,0)", "${Formatters.formatScore10(s.dMin)} – ${Formatters.formatScore10(s.dPlusMin - 0.1)} • Đạt")
+                            ScaleRow("F  (0,0)", "Dưới ${Formatters.formatScore10(s.dMin)} • Không đạt")
+                            ScaleRow("CT / DC", "Cấm thi / Đình chỉ thi • Tính 0,0, Không đạt")
                         }
                     }
                 }
@@ -440,7 +447,7 @@ fun ProfileSettingsScreen(
     if (showSeedConfirm) {
         ConfirmDialog(
             title = "Tạo lại dữ liệu mẫu?",
-            message = "Ứng dụng sẽ làm mới bộ dữ liệu mẫu gồm 4 học kỳ, 26 môn học (có học lại, cải thiện, môn F và môn chưa điểm). Dữ liệu bạn tự nhập không bị xóa.",
+            message = "Ứng dụng sẽ làm mới bộ dữ liệu mẫu gồm 4 học kỳ, 26 môn học (đủ A+ đến F, CT, học lại, cải thiện và môn chưa điểm). Dữ liệu bạn tự nhập không bị xóa.",
             confirmLabel = "Tạo dữ liệu mẫu",
             onConfirm = {
                 showSeedConfirm = false
@@ -496,47 +503,75 @@ private fun EditGradeScaleDialog(
     onSave: (GradeScale) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    var aMinText by remember { mutableStateOf(Formatters.formatScore10Compact(current.aMin)) }
-    var bMinText by remember { mutableStateOf(Formatters.formatScore10Compact(current.bMin)) }
-    var cMinText by remember { mutableStateOf(Formatters.formatScore10Compact(current.cMin)) }
-    var dMinText by remember { mutableStateOf(Formatters.formatScore10Compact(current.dMin)) }
+    var aPlusText by remember { mutableStateOf(Formatters.formatScore10(current.aPlusMin)) }
+    var aText by remember { mutableStateOf(Formatters.formatScore10(current.aMin)) }
+    var bPlusText by remember { mutableStateOf(Formatters.formatScore10(current.bPlusMin)) }
+    var bText by remember { mutableStateOf(Formatters.formatScore10(current.bMin)) }
+    var cPlusText by remember { mutableStateOf(Formatters.formatScore10(current.cPlusMin)) }
+    var cText by remember { mutableStateOf(Formatters.formatScore10(current.cMin)) }
+    var dPlusText by remember { mutableStateOf(Formatters.formatScore10(current.dPlusMin)) }
+    var dText by remember { mutableStateOf(Formatters.formatScore10(current.dMin)) }
     var err by remember { mutableStateOf<String?>(null) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("Chỉnh thang quy đổi điểm", fontWeight = FontWeight.Bold) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
                 Text(
                     "Khi lưu, toàn bộ điểm chữ, GPA và thống kê sẽ tự động tính lại.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                OutlinedTextField(value = aMinText, onValueChange = { aMinText = it; err = null }, label = { Text("Mốc tối thiểu điểm A (4,0)") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
-                OutlinedTextField(value = bMinText, onValueChange = { bMinText = it; err = null }, label = { Text("Mốc tối thiểu điểm B (3,0)") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
-                OutlinedTextField(value = cMinText, onValueChange = { cMinText = it; err = null }, label = { Text("Mốc tối thiểu điểm C (2,0)") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
-                OutlinedTextField(value = dMinText, onValueChange = { dMinText = it; err = null }, label = { Text("Mốc tối thiểu điểm D (1,0)") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(value = aPlusText, onValueChange = { aPlusText = it; err = null }, label = { Text("A+ (4,0)") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.weight(1f))
+                    OutlinedTextField(value = aText, onValueChange = { aText = it; err = null }, label = { Text("A (3,7)") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.weight(1f))
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(value = bPlusText, onValueChange = { bPlusText = it; err = null }, label = { Text("B+ (3,5)") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.weight(1f))
+                    OutlinedTextField(value = bText, onValueChange = { bText = it; err = null }, label = { Text("B (3,0)") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.weight(1f))
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(value = cPlusText, onValueChange = { cPlusText = it; err = null }, label = { Text("C+ (2,5)") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.weight(1f))
+                    OutlinedTextField(value = cText, onValueChange = { cText = it; err = null }, label = { Text("C (2,0)") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.weight(1f))
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(value = dPlusText, onValueChange = { dPlusText = it; err = null }, label = { Text("D+ (1,5)") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.weight(1f))
+                    OutlinedTextField(value = dText, onValueChange = { dText = it; err = null }, label = { Text("D (1,0)") }, singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), modifier = Modifier.weight(1f))
+                }
                 if (err != null) {
                     Text(err ?: "", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
                 }
                 TextButton(
                     onClick = {
-                        aMinText = "8,5"; bMinText = "7,0"; cMinText = "5,5"; dMinText = "4,0"; err = null
+                        aPlusText = "9,0"; aText = "8,5"; bPlusText = "8,0"; bText = "7,0"
+                        cPlusText = "6,5"; cText = "5,5"; dPlusText = "5,0"; dText = "4,0"
+                        err = null
                     },
-                ) { Text("Khôi phục mặc định (8,5 / 7,0 / 5,5 / 4,0)") }
+                ) { Text("Khôi phục mặc định TNUT") }
             }
         },
         confirmButton = {
             Button(
                 onClick = {
-                    val a = Formatters.parseDecimalInput(aMinText)
-                    val b = Formatters.parseDecimalInput(bMinText)
-                    val c = Formatters.parseDecimalInput(cMinText)
-                    val d = Formatters.parseDecimalInput(dMinText)
-                    if (a == null || b == null || c == null || d == null) {
+                    val values = listOf(aPlusText, aText, bPlusText, bText, cPlusText, cText, dPlusText, dText)
+                        .map { Formatters.parseDecimalInput(it) }
+                    if (values.any { it == null }) {
                         err = "Vui lòng nhập đầy đủ số hợp lệ."
                     } else {
-                        val candidate = GradeScale(a, b, c, d)
+                        val candidate = GradeScale(
+                            aPlusMin = values[0]!!,
+                            aMin = values[1]!!,
+                            bPlusMin = values[2]!!,
+                            bMin = values[3]!!,
+                            cPlusMin = values[4]!!,
+                            cMin = values[5]!!,
+                            dPlusMin = values[6]!!,
+                            dMin = values[7]!!,
+                        )
                         val validation = candidate.validate()
                         if (validation != null) {
                             err = validation

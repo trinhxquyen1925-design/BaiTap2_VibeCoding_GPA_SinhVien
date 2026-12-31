@@ -267,7 +267,7 @@ fun MainAppScaffold(viewModel: GpaViewModel) {
                                     preselectedSemesterId = entry.arguments?.getLong("semesterId") ?: -1L,
                                     isRetake = entry.arguments?.getBoolean("isRetake") ?: false,
                                     onNavigateBack = { navController.popBackStack() },
-                                    onSave = { existingCourseId, existingAttemptId, code, name, credits, semId, isGraded, mode, directScore, components, note, isRetake ->
+                                    onSave = { existingCourseId, existingAttemptId, code, name, credits, semId, isGraded, mode, directScore, specialGrade, components, note, isRetake ->
                                         viewModel.saveCourseAndAttempt(
                                             existingCourseId = existingCourseId,
                                             existingAttemptId = existingAttemptId,
@@ -278,6 +278,7 @@ fun MainAppScaffold(viewModel: GpaViewModel) {
                                             isGraded = isGraded,
                                             gradeEntryMode = mode,
                                             directScore10 = directScore,
+                                            specialGrade = specialGrade,
                                             components = components,
                                             note = note,
                                             isRetake = isRetake,

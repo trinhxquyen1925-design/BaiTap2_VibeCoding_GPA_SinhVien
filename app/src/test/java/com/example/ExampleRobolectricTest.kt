@@ -5,6 +5,7 @@ import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import com.example.data.local.GpaDatabase
 import com.example.data.local.SampleDataProvider
+import com.example.data.model.LetterGrade
 import com.example.data.model.RetakePolicy
 import com.example.data.repository.GpaRepository
 import com.example.domain.GpaCalculator
@@ -48,14 +49,14 @@ class ExampleRobolectricTest {
     }
 
     @Test
-    fun sampleDataSeedsAndComputesValidSummary() = runBlocking {
+    fun sampleDataContainsAllTnutGradesAndCt() = runBlocking {
         SampleDataProvider.seedInto(database.gpaDao())
         val semesters = repository.semesters.first()
         val courses = repository.courses.first()
         val attempts = repository.attemptsWithComponents.first()
 
         assertEquals(4, semesters.size)
-        assertTrue(courses.size in 24..30)
+        assertEquals(26, courses.size)
         assertTrue(attempts.size >= courses.size)
 
         val highest = GpaCalculator.calculateAcademicSummary(
@@ -74,12 +75,16 @@ class ExampleRobolectricTest {
             retakePolicy = RetakePolicy.LATEST,
             totalProgramCredits = 150,
         )
-        assertTrue(highest.hasGradedData)
-        assertTrue(highest.failedCourseCount >= 1)
+
+        val presentAttemptGrades = highest.resolvedAttempts.mapNotNull { it.letterGrade }.toSet()
+        LetterGrade.regularEntries.forEach { grade ->
+            assertTrue("Missing sample grade ${grade.label}", presentAttemptGrades.contains(grade))
+        }
+        assertTrue("Missing sample CT grade", presentAttemptGrades.contains(LetterGrade.CT))
+        assertTrue(highest.failedCourseCount >= 2)
         assertTrue(highest.ungradedCourseCount >= 1)
         assertTrue(highest.cumulativeGpa4 > latest.cumulativeGpa4)
 
-        // Clearing sample data removes all sample rows
         repository.clearSampleData()
         assertEquals(0, repository.semesters.first().size)
         assertEquals(0, repository.courses.first().size)

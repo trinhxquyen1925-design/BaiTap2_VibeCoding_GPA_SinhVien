@@ -56,6 +56,7 @@ data class CourseAttemptEntity(
     val gradeEntryMode: String = GradeEntryMode.DIRECT.storageValue,
     val directScore10: Double? = null,
     val finalScore10: Double? = null,
+    val specialGrade: String? = null, // "CT" (cấm thi) hoặc "DC" (đình chỉ thi)
     val isGraded: Boolean = true,
     val note: String = "",
     val isSample: Boolean = false,
@@ -106,9 +107,13 @@ data class AppSettingsEntity(
     val plannedNextCredits: Int = 18,
     val retakePolicy: String = RetakePolicy.HIGHEST.storageValue,
     val isDarkMode: Boolean = false,
+    val gradeAPlusMin: Double = 9.0,
     val gradeAMin: Double = 8.5,
+    val gradeBPlusMin: Double = 8.0,
     val gradeBMin: Double = 7.0,
+    val gradeCPlusMin: Double = 6.5,
     val gradeCMin: Double = 5.5,
+    val gradeDPlusMin: Double = 5.0,
     val gradeDMin: Double = 4.0,
     val hasInitializedSample: Boolean = false,
 ) {

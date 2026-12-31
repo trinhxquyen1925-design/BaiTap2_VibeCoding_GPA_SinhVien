@@ -12,6 +12,7 @@ import com.example.data.model.CourseEntity
 import com.example.data.model.GradeEntryMode
 import com.example.data.model.SemesterEntity
 import com.example.data.model.SimulatedCourseEntity
+import com.example.domain.GpaCalculator
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
@@ -24,7 +25,6 @@ class GpaRepository(private val database: GpaDatabase) {
     val attemptsWithComponents: Flow<List<AttemptWithComponents>> = dao.observeAttemptsWithComponents()
     val simulatedCourses: Flow<List<SimulatedCourseEntity>> = dao.observeSimulatedCourses()
     val settings: Flow<AppSettingsEntity> = dao.observeSettings().map { it ?: AppSettingsEntity() }
-    val hasSampleData: Flow<Boolean> = dao.observeSampleCourseCount().map { it > 0 }
     val sampleCourseCount: Flow<Int> = dao.observeSampleCourseCount()
     val sampleSimulatedCount: Flow<Int> = dao.observeSampleSimulatedCount()
 
@@ -42,7 +42,6 @@ class GpaRepository(private val database: GpaDatabase) {
         dao.upsertSettings(settings.copy(id = AppSettingsEntity.SINGLETON_ID))
     }
 
-    // Semesters
     suspend fun saveSemester(
         id: Long = 0L,
         name: String,
@@ -82,7 +81,6 @@ class GpaRepository(private val database: GpaDatabase) {
 
     suspend fun countAttemptsInSemester(semesterId: Long): Int = dao.countAttemptsInSemester(semesterId)
 
-    // Courses & Attempts
     suspend fun saveCourseAndAttempt(
         existingCourseId: Long?,
         existingAttemptId: Long?,
@@ -93,16 +91,24 @@ class GpaRepository(private val database: GpaDatabase) {
         isGraded: Boolean,
         gradeEntryMode: GradeEntryMode,
         directScore10: Double?,
+        specialGrade: String?,
         components: List<ComponentInput>,
         note: String,
         isRetake: Boolean,
     ): Long {
         return database.withTransaction {
+            val roundedComponents = components.map {
+                it.copy(score10 = GpaCalculator.roundTo1Decimal(it.score10))
+            }
+            val effectiveSpecial = if (isGraded && gradeEntryMode == GradeEntryMode.SPECIAL) specialGrade else null
             val computedFinalScore = when {
                 !isGraded -> null
+                gradeEntryMode == GradeEntryMode.SPECIAL -> 0.0
                 gradeEntryMode == GradeEntryMode.COMPONENT ->
-                    components.sumOf { it.score10 * (it.weightPercent / 100.0) }
-                else -> directScore10
+                    GpaCalculator.calculateWeightedScore10Rounded(
+                        roundedComponents.map { it.weightPercent to it.score10 }
+                    )
+                else -> directScore10?.let { GpaCalculator.roundTo1Decimal(it) }
             }
 
             val courseId = if (existingCourseId != null && existingCourseId > 0L) {
@@ -148,8 +154,9 @@ class GpaRepository(private val database: GpaDatabase) {
                     semesterId = semesterId,
                     attemptNumber = oldAttempt?.attemptNumber ?: 1,
                     gradeEntryMode = gradeEntryMode.storageValue,
-                    directScore10 = if (gradeEntryMode == GradeEntryMode.DIRECT && isGraded) directScore10 else null,
+                    directScore10 = if (gradeEntryMode == GradeEntryMode.DIRECT && isGraded) computedFinalScore else null,
                     finalScore10 = computedFinalScore,
+                    specialGrade = effectiveSpecial,
                     isGraded = isGraded,
                     note = note.trim(),
                     isSample = oldAttempt?.isSample ?: false,
@@ -167,8 +174,9 @@ class GpaRepository(private val database: GpaDatabase) {
                         semesterId = semesterId,
                         attemptNumber = nextAttemptNum,
                         gradeEntryMode = gradeEntryMode.storageValue,
-                        directScore10 = if (gradeEntryMode == GradeEntryMode.DIRECT && isGraded) directScore10 else null,
+                        directScore10 = if (gradeEntryMode == GradeEntryMode.DIRECT && isGraded) computedFinalScore else null,
                         finalScore10 = computedFinalScore,
+                        specialGrade = effectiveSpecial,
                         isGraded = isGraded,
                         note = note.trim(),
                         isSample = false,
@@ -177,9 +185,9 @@ class GpaRepository(private val database: GpaDatabase) {
                 )
             }
 
-            if (isGraded && gradeEntryMode == GradeEntryMode.COMPONENT && components.isNotEmpty()) {
+            if (isGraded && gradeEntryMode == GradeEntryMode.COMPONENT && roundedComponents.isNotEmpty()) {
                 dao.insertComponents(
-                    components.mapIndexed { idx, input ->
+                    roundedComponents.mapIndexed { idx, input ->
                         ComponentScoreEntity(
                             attemptId = attemptId,
                             componentName = input.name.trim(),
@@ -206,13 +214,24 @@ class GpaRepository(private val database: GpaDatabase) {
         dao.deleteCourse(course)
     }
 
-    // Simulated courses
     suspend fun saveSimulatedCourse(course: SimulatedCourseEntity): Long {
-        return dao.insertSimulatedCourse(course.copy(name = course.name.trim(), courseCode = course.courseCode.trim().uppercase()))
+        return dao.insertSimulatedCourse(
+            course.copy(
+                name = course.name.trim(),
+                courseCode = course.courseCode.trim().uppercase(),
+                expectedScore10 = GpaCalculator.roundTo1Decimal(course.expectedScore10),
+            )
+        )
     }
 
     suspend fun updateSimulatedCourse(course: SimulatedCourseEntity) {
-        dao.updateSimulatedCourse(course.copy(name = course.name.trim(), courseCode = course.courseCode.trim().uppercase()))
+        dao.updateSimulatedCourse(
+            course.copy(
+                name = course.name.trim(),
+                courseCode = course.courseCode.trim().uppercase(),
+                expectedScore10 = GpaCalculator.roundTo1Decimal(course.expectedScore10),
+            )
+        )
     }
 
     suspend fun deleteSimulatedCourse(course: SimulatedCourseEntity) {
@@ -224,6 +243,7 @@ class GpaRepository(private val database: GpaDatabase) {
         semesterId: Long,
         saveAsGraded: Boolean,
     ): Long {
+        val rounded = GpaCalculator.roundTo1Decimal(simulated.expectedScore10)
         return database.withTransaction {
             val courseId = dao.insertCourse(
                 CourseEntity(
@@ -240,8 +260,9 @@ class GpaRepository(private val database: GpaDatabase) {
                     semesterId = semesterId,
                     attemptNumber = 1,
                     gradeEntryMode = GradeEntryMode.DIRECT.storageValue,
-                    directScore10 = if (saveAsGraded) simulated.expectedScore10 else null,
-                    finalScore10 = if (saveAsGraded) simulated.expectedScore10 else null,
+                    directScore10 = if (saveAsGraded) rounded else null,
+                    finalScore10 = if (saveAsGraded) rounded else null,
+                    specialGrade = null,
                     isGraded = saveAsGraded,
                     note = "Chuyển từ mô phỏng học kỳ tới",
                     isSample = false,
@@ -253,7 +274,6 @@ class GpaRepository(private val database: GpaDatabase) {
         }
     }
 
-    // Sample data & reset
     suspend fun createSampleData() {
         database.withTransaction {
             clearSampleDataInternal()

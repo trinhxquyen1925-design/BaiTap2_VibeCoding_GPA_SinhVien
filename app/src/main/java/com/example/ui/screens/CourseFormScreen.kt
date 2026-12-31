@@ -30,6 +30,7 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -57,9 +58,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.data.model.ComponentInput
 import com.example.data.model.GradeEntryMode
+import com.example.data.model.LetterGrade
 import com.example.domain.Formatters
 import com.example.domain.GpaCalculator
 import com.example.ui.GpaUiState
@@ -92,6 +95,7 @@ fun CourseFormScreen(
         isGraded: Boolean,
         gradeEntryMode: GradeEntryMode,
         directScore10: Double?,
+        specialGrade: String?,
         components: List<ComponentInput>,
         note: String,
         isRetake: Boolean,
@@ -122,15 +126,23 @@ fun CourseFormScreen(
     }
     var entryMode by remember(existingAttempt?.attempt?.id, isRetake) {
         mutableStateOf(
-            if (isRetake) GradeEntryMode.DIRECT
-            else GradeEntryMode.fromStorage(existingAttempt?.attempt?.gradeEntryMode)
+            when {
+                isRetake -> GradeEntryMode.DIRECT
+                existingAttempt?.attempt?.specialGrade != null -> GradeEntryMode.SPECIAL
+                else -> GradeEntryMode.fromStorage(existingAttempt?.attempt?.gradeEntryMode)
+            }
+        )
+    }
+    var selectedSpecialGrade by remember(existingAttempt?.attempt?.id, isRetake) {
+        mutableStateOf(
+            if (isRetake) "CT" else existingAttempt?.attempt?.specialGrade ?: "CT"
         )
     }
     var directScoreText by remember(existingAttempt?.attempt?.id, isRetake) {
         mutableStateOf(
-            if (isRetake) ""
-            else existingAttempt?.attempt?.directScore10?.let { Formatters.formatScore10Compact(it) }
-                ?: existingAttempt?.attempt?.finalScore10?.let { Formatters.formatScore10Compact(it) }
+            if (isRetake || existingAttempt?.attempt?.specialGrade != null) ""
+            else existingAttempt?.attempt?.directScore10?.let { Formatters.formatScore10(it) }
+                ?: existingAttempt?.attempt?.finalScore10?.let { Formatters.formatScore10(it) }
                 ?: ""
         )
     }
@@ -148,15 +160,15 @@ fun CourseFormScreen(
                         EditableComponentRow(
                             id = idx + 1,
                             name = c.componentName,
-                            weightText = Formatters.formatScore10Compact(c.weightPercent),
-                            scoreText = Formatters.formatScore10Compact(c.score10),
+                            weightText = Formatters.formatWeightPercent(c.weightPercent),
+                            scoreText = Formatters.formatScore10(c.score10),
                         )
                     )
                 }
             } else {
-                add(EditableComponentRow(1, "Chuyên cần", "10", "9"))
-                add(EditableComponentRow(2, "Giữa kỳ", "30", "8"))
-                add(EditableComponentRow(3, "Cuối kỳ", "60", "8"))
+                add(EditableComponentRow(1, "Chuyên cần", "10", "9,0"))
+                add(EditableComponentRow(2, "Giữa kỳ", "30", "8,0"))
+                add(EditableComponentRow(3, "Cuối kỳ", "60", "8,0"))
             }
         }
     }
@@ -185,10 +197,18 @@ fun CourseFormScreen(
 
     val previewFinalScore = when {
         !isGraded -> null
-        entryMode == GradeEntryMode.DIRECT -> Formatters.parseDecimalInput(directScoreText)?.takeIf { it in 0.0..10.0 }
+        entryMode == GradeEntryMode.SPECIAL -> 0.0
+        entryMode == GradeEntryMode.DIRECT ->
+            Formatters.parseDecimalInput(directScoreText)
+                ?.takeIf { it in 0.0..10.0 }
+                ?.let { GpaCalculator.roundTo1Decimal(it) }
         else -> componentPreview?.finalScore10
     }
-    val previewLetter = previewFinalScore?.let { state.gradeScale.score10ToLetterGrade(it) }
+    val previewLetter = when {
+        !isGraded -> null
+        entryMode == GradeEntryMode.SPECIAL -> LetterGrade.fromSpecialCode(selectedSpecialGrade)
+        else -> previewFinalScore?.let { state.gradeScale.score10ToLetterGrade(it) }
+    }
     val semantic = LocalSemanticColors.current
 
     val title = when {
@@ -223,7 +243,6 @@ fun CourseFormScreen(
                 contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 36.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp),
             ) {
-                // Course identity fields
                 item {
                     Surface(
                         shape = MaterialTheme.shapes.large,
@@ -274,7 +293,6 @@ fun CourseFormScreen(
                                 )
                             }
 
-                            // Semester picker
                             if (state.semesters.isEmpty()) {
                                 OutlinedButton(
                                     onClick = { showQuickSemesterDialog = true },
@@ -331,7 +349,6 @@ fun CourseFormScreen(
                     }
                 }
 
-                // Grading section
                 item {
                     Surface(
                         shape = MaterialTheme.shapes.large,
@@ -378,148 +395,181 @@ fun CourseFormScreen(
                                             ),
                                             modifier = Modifier.testTag("entry_mode_${mode.storageValue.lowercase()}"),
                                         ) {
-                                            Text(mode.displayName, maxLines = 1)
+                                            Text(
+                                                text = mode.displayName,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis,
+                                                style = MaterialTheme.typography.labelMedium,
+                                            )
                                         }
                                     }
                                 }
 
-                                if (entryMode == GradeEntryMode.DIRECT) {
-                                    OutlinedTextField(
-                                        value = directScoreText,
-                                        onValueChange = { directScoreText = it; formError = null },
-                                        label = { Text("Điểm tổng kết hệ 10 (0 – 10) *") },
-                                        placeholder = { Text("VD: 8,5") },
-                                        singleLine = true,
-                                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                                        shape = RoundedCornerShape(14.dp),
-                                        modifier = Modifier.fillMaxWidth().testTag("direct_score_input"),
-                                    )
-                                } else {
-                                    // Component score rows
-                                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                                        componentRows.forEachIndexed { idx, row ->
-                                            Row(
-                                                modifier = Modifier.fillMaxWidth(),
-                                                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                                verticalAlignment = Alignment.CenterVertically,
-                                            ) {
-                                                OutlinedTextField(
-                                                    value = row.name,
-                                                    onValueChange = { newName ->
-                                                        componentRows[idx] = row.copy(name = newName)
-                                                        formError = null
-                                                    },
-                                                    label = { Text("Thành phần") },
-                                                    singleLine = true,
-                                                    shape = RoundedCornerShape(12.dp),
-                                                    modifier = Modifier.weight(1.6f),
-                                                )
-                                                OutlinedTextField(
-                                                    value = row.weightText,
-                                                    onValueChange = { newW ->
-                                                        componentRows[idx] = row.copy(weightText = newW)
-                                                        formError = null
-                                                    },
-                                                    label = { Text("%") },
-                                                    singleLine = true,
-                                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                                                    shape = RoundedCornerShape(12.dp),
-                                                    modifier = Modifier.weight(0.9f),
-                                                )
-                                                OutlinedTextField(
-                                                    value = row.scoreText,
-                                                    onValueChange = { newS ->
-                                                        componentRows[idx] = row.copy(scoreText = newS)
-                                                        formError = null
-                                                    },
-                                                    label = { Text("Điểm") },
-                                                    singleLine = true,
-                                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                                                    shape = RoundedCornerShape(12.dp),
-                                                    modifier = Modifier.weight(0.9f),
-                                                )
-                                                if (componentRows.size > 1) {
-                                                    IconButton(
-                                                        onClick = { componentRows.removeAt(idx) },
-                                                    ) {
-                                                        Icon(
-                                                            Icons.Rounded.DeleteOutline,
-                                                            contentDescription = "Xóa đầu điểm",
-                                                            tint = MaterialTheme.colorScheme.error,
-                                                            modifier = Modifier.size(20.dp),
-                                                        )
-                                                    }
-                                                }
-                                            }
-                                        }
-
-                                        OutlinedButton(
-                                            onClick = {
-                                                componentRows.add(
-                                                    EditableComponentRow(
-                                                        id = nextCompId++,
-                                                        name = "Thực hành",
-                                                        weightText = "0",
-                                                        scoreText = "8",
-                                                    )
-                                                )
-                                            },
-                                            modifier = Modifier.fillMaxWidth(),
-                                        ) {
-                                            Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(18.dp))
-                                            Spacer(modifier = Modifier.width(6.dp))
-                                            Text("Thêm đầu điểm thành phần")
-                                        }
-
-                                        // Weight validation banner + live formula
-                                        val isWeightOk = componentPreview?.isValid == true
-                                        Surface(
+                                when (entryMode) {
+                                    GradeEntryMode.DIRECT -> {
+                                        OutlinedTextField(
+                                            value = directScoreText,
+                                            onValueChange = { directScoreText = it; formError = null },
+                                            label = { Text("Điểm học phần hệ 10 (0 – 10) *") },
+                                            placeholder = { Text("VD: 8,5") },
+                                            supportingText = { Text("Tự động làm tròn đến 1 chữ số thập phân trước khi quy đổi.") },
+                                            singleLine = true,
+                                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                                             shape = RoundedCornerShape(14.dp),
-                                            color = if (isWeightOk) {
-                                                semantic.success.copy(alpha = 0.12f)
-                                            } else {
-                                                MaterialTheme.colorScheme.errorContainer
-                                            },
-                                        ) {
-                                            Row(
-                                                modifier = Modifier
-                                                    .fillMaxWidth()
-                                                    .padding(12.dp),
-                                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                                verticalAlignment = Alignment.Top,
+                                            modifier = Modifier.fillMaxWidth().testTag("direct_score_input"),
+                                        )
+                                    }
+
+                                    GradeEntryMode.SPECIAL -> {
+                                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                            Text(
+                                                text = "Chọn điểm đặc biệt (tính như điểm 0, không đạt tín chỉ):",
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            )
+                                            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                                                LetterGrade.specialEntries.forEach { sp ->
+                                                    FilterChip(
+                                                        selected = selectedSpecialGrade == sp.label,
+                                                        onClick = { selectedSpecialGrade = sp.label },
+                                                        label = { Text("${sp.label} – ${sp.fullName}") },
+                                                        modifier = Modifier.testTag("special_grade_${sp.label.lowercase()}"),
+                                                    )
+                                                }
+                                            }
+                                        }
+                                    }
+
+                                    GradeEntryMode.COMPONENT -> {
+                                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                            Text(
+                                                text = "Điểm bộ phận và điểm thi làm tròn đến 1 chữ số thập phân; điểm học phần cũng làm tròn đến 1 chữ số thập phân trước khi quy đổi.",
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            )
+                                            componentRows.forEachIndexed { idx, row ->
+                                                Row(
+                                                    modifier = Modifier.fillMaxWidth(),
+                                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                                    verticalAlignment = Alignment.CenterVertically,
+                                                ) {
+                                                    OutlinedTextField(
+                                                        value = row.name,
+                                                        onValueChange = { newName ->
+                                                            componentRows[idx] = row.copy(name = newName)
+                                                            formError = null
+                                                        },
+                                                        label = { Text("Thành phần") },
+                                                        singleLine = true,
+                                                        shape = RoundedCornerShape(12.dp),
+                                                        modifier = Modifier.weight(1.6f),
+                                                    )
+                                                    OutlinedTextField(
+                                                        value = row.weightText,
+                                                        onValueChange = { newW ->
+                                                            componentRows[idx] = row.copy(weightText = newW)
+                                                            formError = null
+                                                        },
+                                                        label = { Text("%") },
+                                                        singleLine = true,
+                                                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                                                        shape = RoundedCornerShape(12.dp),
+                                                        modifier = Modifier.weight(0.9f),
+                                                    )
+                                                    OutlinedTextField(
+                                                        value = row.scoreText,
+                                                        onValueChange = { newS ->
+                                                            componentRows[idx] = row.copy(scoreText = newS)
+                                                            formError = null
+                                                        },
+                                                        label = { Text("Điểm") },
+                                                        singleLine = true,
+                                                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                                                        shape = RoundedCornerShape(12.dp),
+                                                        modifier = Modifier.weight(0.9f),
+                                                    )
+                                                    if (componentRows.size > 1) {
+                                                        IconButton(
+                                                            onClick = { componentRows.removeAt(idx) },
+                                                        ) {
+                                                            Icon(
+                                                                Icons.Rounded.DeleteOutline,
+                                                                contentDescription = "Xóa đầu điểm",
+                                                                tint = MaterialTheme.colorScheme.error,
+                                                                modifier = Modifier.size(20.dp),
+                                                            )
+                                                        }
+                                                    }
+                                                }
+                                            }
+
+                                            OutlinedButton(
+                                                onClick = {
+                                                    componentRows.add(
+                                                        EditableComponentRow(
+                                                            id = nextCompId++,
+                                                            name = "Thực hành",
+                                                            weightText = "0",
+                                                            scoreText = "8,0",
+                                                        )
+                                                    )
+                                                },
+                                                modifier = Modifier.fillMaxWidth(),
                                             ) {
-                                                Icon(
-                                                    imageVector = if (isWeightOk) Icons.Rounded.CheckCircle else Icons.Rounded.ErrorOutline,
-                                                    contentDescription = null,
-                                                    tint = if (isWeightOk) semantic.success else MaterialTheme.colorScheme.error,
-                                                    modifier = Modifier.size(20.dp),
-                                                )
-                                                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                                                    if (!allComponentNumbersValid) {
-                                                        Text(
-                                                            text = "Vui lòng nhập đầy đủ số hợp lệ cho trọng số và điểm thành phần.",
-                                                            style = MaterialTheme.typography.bodySmall,
-                                                            color = MaterialTheme.colorScheme.onErrorContainer,
-                                                        )
-                                                    } else if (isWeightOk) {
-                                                        Text(
-                                                            text = "Tổng trọng số: 100% (hợp lệ)",
-                                                            style = MaterialTheme.typography.labelMedium,
-                                                            fontWeight = FontWeight.Bold,
-                                                            color = semantic.success,
-                                                        )
-                                                        Text(
-                                                            text = "Công thức: ${componentPreview?.formulaText}",
-                                                            style = MaterialTheme.typography.bodySmall,
-                                                            color = MaterialTheme.colorScheme.onSurface,
-                                                        )
-                                                    } else {
-                                                        Text(
-                                                            text = componentPreview?.errorMessage ?: "",
-                                                            style = MaterialTheme.typography.bodySmall,
-                                                            fontWeight = FontWeight.SemiBold,
-                                                            color = MaterialTheme.colorScheme.onErrorContainer,
-                                                        )
+                                                Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(18.dp))
+                                                Spacer(modifier = Modifier.width(6.dp))
+                                                Text("Thêm đầu điểm thành phần")
+                                            }
+
+                                            val isWeightOk = componentPreview?.isValid == true
+                                            Surface(
+                                                shape = RoundedCornerShape(14.dp),
+                                                color = if (isWeightOk) {
+                                                    semantic.success.copy(alpha = 0.12f)
+                                                } else {
+                                                    MaterialTheme.colorScheme.errorContainer
+                                                },
+                                            ) {
+                                                Row(
+                                                    modifier = Modifier
+                                                        .fillMaxWidth()
+                                                        .padding(12.dp),
+                                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                                    verticalAlignment = Alignment.Top,
+                                                ) {
+                                                    Icon(
+                                                        imageVector = if (isWeightOk) Icons.Rounded.CheckCircle else Icons.Rounded.ErrorOutline,
+                                                        contentDescription = null,
+                                                        tint = if (isWeightOk) semantic.success else MaterialTheme.colorScheme.error,
+                                                        modifier = Modifier.size(20.dp),
+                                                    )
+                                                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                                        if (!allComponentNumbersValid) {
+                                                            Text(
+                                                                text = "Vui lòng nhập đầy đủ số hợp lệ cho trọng số và điểm thành phần.",
+                                                                style = MaterialTheme.typography.bodySmall,
+                                                                color = MaterialTheme.colorScheme.onErrorContainer,
+                                                            )
+                                                        } else if (isWeightOk) {
+                                                            Text(
+                                                                text = "Tổng trọng số: 100% (hợp lệ)",
+                                                                style = MaterialTheme.typography.labelMedium,
+                                                                fontWeight = FontWeight.Bold,
+                                                                color = semantic.success,
+                                                            )
+                                                            Text(
+                                                                text = "Công thức: ${componentPreview?.formulaText}",
+                                                                style = MaterialTheme.typography.bodySmall,
+                                                                color = MaterialTheme.colorScheme.onSurface,
+                                                            )
+                                                        } else {
+                                                            Text(
+                                                                text = componentPreview?.errorMessage ?: "",
+                                                                style = MaterialTheme.typography.bodySmall,
+                                                                fontWeight = FontWeight.SemiBold,
+                                                                color = MaterialTheme.colorScheme.onErrorContainer,
+                                                            )
+                                                        }
                                                     }
                                                 }
                                             }
@@ -527,7 +577,6 @@ fun CourseFormScreen(
                                     }
                                 }
 
-                                // Live converted grade preview
                                 if (previewFinalScore != null && previewLetter != null) {
                                     Surface(
                                         shape = RoundedCornerShape(14.dp),
@@ -540,7 +589,7 @@ fun CourseFormScreen(
                                             verticalAlignment = Alignment.CenterVertically,
                                             horizontalArrangement = Arrangement.spacedBy(12.dp),
                                         ) {
-                                            GradeBadge(grade = previewLetter, size = 44.dp)
+                                            GradeBadge(grade = previewLetter, size = 46.dp)
                                             Column(modifier = Modifier.weight(1f)) {
                                                 Text(
                                                     text = "Kết quả quy đổi dự kiến",
@@ -548,7 +597,11 @@ fun CourseFormScreen(
                                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                                 )
                                                 Text(
-                                                    text = "${Formatters.formatScore10(previewFinalScore)} / 10  →  Điểm ${previewLetter.label} (${Formatters.formatGpa(previewLetter.defaultGpa4)} hệ 4)",
+                                                    text = if (previewLetter.isSpecial) {
+                                                        "${previewLetter.label} (${previewLetter.fullName}) → Tính 0,0 hệ 10 • 0,00 hệ 4"
+                                                    } else {
+                                                        "${Formatters.formatScore10(previewFinalScore)} / 10 → ${previewLetter.label} (${Formatters.formatGpa(previewLetter.defaultGpa4)} hệ 4)"
+                                                    },
                                                     style = MaterialTheme.typography.titleSmall,
                                                     fontWeight = FontWeight.Bold,
                                                     color = MaterialTheme.colorScheme.onSurface,
@@ -562,7 +615,6 @@ fun CourseFormScreen(
                     }
                 }
 
-                // Note field
                 item {
                     OutlinedTextField(
                         value = note,
@@ -593,7 +645,6 @@ fun CourseFormScreen(
                     }
                 }
 
-                // Save button
                 item {
                     Button(
                         onClick = {
@@ -603,6 +654,23 @@ fun CourseFormScreen(
                                 trimmedName.isEmpty() -> formError = "Tên môn học không được để trống."
                                 credits == null || credits <= 0 -> formError = "Số tín chỉ phải là số nguyên lớn hơn 0."
                                 selectedSemesterId <= 0L -> formError = "Vui lòng chọn hoặc tạo một học kỳ."
+                                isGraded && entryMode == GradeEntryMode.SPECIAL -> {
+                                    onSave(
+                                        existingCourse?.id,
+                                        existingAttempt?.attempt?.id,
+                                        courseCode.ifBlank { "MH${(100..999).random()}" },
+                                        trimmedName,
+                                        credits,
+                                        selectedSemesterId,
+                                        true,
+                                        GradeEntryMode.SPECIAL,
+                                        null,
+                                        selectedSpecialGrade,
+                                        emptyList(),
+                                        note,
+                                        isRetake,
+                                    )
+                                }
                                 isGraded && entryMode == GradeEntryMode.DIRECT -> {
                                     val score = Formatters.parseDecimalInput(directScoreText)
                                     if (score == null || score < 0.0 || score > 10.0) {
@@ -617,7 +685,8 @@ fun CourseFormScreen(
                                             selectedSemesterId,
                                             true,
                                             GradeEntryMode.DIRECT,
-                                            score,
+                                            GpaCalculator.roundTo1Decimal(score),
+                                            null,
                                             emptyList(),
                                             note,
                                             isRetake,
@@ -640,6 +709,7 @@ fun CourseFormScreen(
                                             true,
                                             GradeEntryMode.COMPONENT,
                                             null,
+                                            null,
                                             parsedComponentInputs,
                                             note,
                                             isRetake,
@@ -656,6 +726,7 @@ fun CourseFormScreen(
                                         selectedSemesterId,
                                         false,
                                         GradeEntryMode.DIRECT,
+                                        null,
                                         null,
                                         emptyList(),
                                         note,

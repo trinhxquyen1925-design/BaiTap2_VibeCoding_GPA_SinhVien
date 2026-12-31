@@ -140,7 +140,7 @@ fun StatisticsScreen(
                     ) {
                         SectionHeader(
                             title = "Tín chỉ theo từng học kỳ",
-                            subtitle = "Đã học, đạt và chưa đạt (tính cả các lần học trong kỳ)",
+                            subtitle = "Đã học, đạt và không đạt (tính cả các lần học trong kỳ)",
                         )
                         SemesterCreditsChart(semesters = summary.semesterSummaries)
                     }
@@ -171,19 +171,22 @@ fun StatisticsScreen(
                 item {
                     SectionHeader(
                         title = "Đề xuất học lại / cải thiện",
-                        subtitle = "Xếp theo mức GPA tích lũy có thể tăng nếu cải thiện lên A",
+                        subtitle = "Xếp theo mức GPA tích lũy có thể tăng nếu cải thiện lên A+ (4,0)",
                     )
                 }
                 items(summary.retakeRecommendations, key = { "retake_${it.resolved.course.id}" }) { item ->
-                    val label = if (item.resolved.letterGrade == LetterGrade.F) "Ưu tiên học lại" else "Lên A"
+                    val grade = item.resolved.letterGrade
+                    val label = if (grade != null && !grade.isPassed) "Ưu tiên học lại" else "Lên A+"
+                    val hint = buildList {
+                        if (item.gainIfImprovedToB > 0.001) add("B: +${Formatters.formatGpa(item.gainIfImprovedToB)}")
+                        if (item.gainIfImprovedToA > 0.001) add("A: +${Formatters.formatGpa(item.gainIfImprovedToA)}")
+                    }.joinToString(" • ").ifBlank { null }
                     ImpactCourseRow(
                         item = item,
-                        metricValue = "+${Formatters.formatGpa(item.gainIfImprovedToA)}",
+                        metricValue = "+${Formatters.formatGpa(item.gainIfImprovedToAPlus)}",
                         metricLabel = label,
                         metricColor = semantic.success,
-                        extraHint = if (item.gainIfImprovedToB > 0.001) {
-                            "Lên B: +${Formatters.formatGpa(item.gainIfImprovedToB)}"
-                        } else null,
+                        extraHint = hint,
                         onClick = { onOpenCourseDetail(item.resolved.course.id) },
                     )
                 }
@@ -201,6 +204,12 @@ private fun ImpactCourseRow(
     extraHint: String? = null,
     onClick: () -> Unit,
 ) {
+    val grade = item.resolved.letterGrade
+    val scoreText = when {
+        grade?.isSpecial == true -> grade.fullName
+        item.resolved.effectiveScore10 != null -> "${Formatters.formatScore10(item.resolved.effectiveScore10)}/10"
+        else -> "–"
+    }
     Surface(
         modifier = Modifier
             .fillMaxWidth()
@@ -215,7 +224,7 @@ private fun ImpactCourseRow(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            GradeBadge(grade = item.resolved.letterGrade, size = 44.dp)
+            GradeBadge(grade = grade, size = 44.dp)
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
                     text = item.resolved.course.name,
@@ -225,11 +234,7 @@ private fun ImpactCourseRow(
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
-                    text = "${item.resolved.course.courseCode} • ${item.resolved.course.credits} TC • ${
-                        item.resolved.attemptWithComponents.attempt.finalScore10?.let {
-                            Formatters.formatScore10(it)
-                        } ?: "–"
-                    }/10",
+                    text = "${item.resolved.course.courseCode} • ${item.resolved.course.credits} TC • $scoreText",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

@@ -27,7 +27,7 @@ object ReportFormatter {
             }
             appendLine("Tín chỉ đã học (có điểm): ${summary.totalAttemptedCredits}")
             appendLine("Tín chỉ đạt: ${summary.passedCredits} / ${summary.totalProgramCredits}")
-            appendLine("Tín chỉ chưa đạt: ${summary.failedCredits} (${summary.failedCourseCount} môn)")
+            appendLine("Tín chỉ không đạt: ${summary.failedCredits} (${summary.failedCourseCount} môn)")
             appendLine("Quy tắc tính học lại: ${retakePolicy.displayName}")
             appendLine()
             appendLine("--- GPA TỪNG HỌC KỲ ---")

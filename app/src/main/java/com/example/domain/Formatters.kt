@@ -7,14 +7,20 @@ object Formatters {
 
     fun formatGpa(value: Double): String = String.format(viLocale, "%.2f", value)
 
-    fun formatScore10(value: Double): String = String.format(viLocale, "%.2f", value)
+    fun formatScore10(value: Double): String =
+        String.format(viLocale, "%.1f", GradeScale.roundTo1Decimal(value))
 
     fun formatScore10Compact(value: Double): String {
+        val rounded = GradeScale.roundTo1Decimal(value)
+        return String.format(viLocale, "%.1f", rounded)
+    }
+
+    fun formatWeightPercent(value: Double): String {
         val rounded = kotlin.math.round(value * 100.0) / 100.0
         return if (rounded % 1.0 == 0.0) {
-            String.format(viLocale, "%.1f", rounded)
+            rounded.toInt().toString()
         } else {
-            String.format(viLocale, "%.2f", rounded).trimEnd('0').trimEnd(',')
+            String.format(viLocale, "%.1f", rounded)
         }
     }
 

@@ -200,7 +200,7 @@ fun GradeDistributionBarChart(
             ) {
                 Box(
                     modifier = Modifier
-                        .size(34.dp)
+                        .size(width = 40.dp, height = 34.dp)
                         .clip(RoundedCornerShape(10.dp))
                         .background(color.copy(alpha = 0.14f)),
                     contentAlignment = Alignment.Center,
@@ -210,6 +210,7 @@ fun GradeDistributionBarChart(
                         style = MaterialTheme.typography.labelLarge,
                         fontWeight = FontWeight.Bold,
                         color = color,
+                        maxLines = 1,
                     )
                 }
                 Column(modifier = Modifier.weight(1f)) {
@@ -218,7 +219,11 @@ fun GradeDistributionBarChart(
                         horizontalArrangement = Arrangement.SpaceBetween,
                     ) {
                         Text(
-                            text = "${item.courseCount} môn • ${item.credits} TC",
+                            text = if (item.grade.isSpecial) {
+                                "${item.grade.fullName}: ${item.courseCount} môn • ${item.credits} TC"
+                            } else {
+                                "${item.courseCount} môn • ${item.credits} TC"
+                            },
                             style = MaterialTheme.typography.bodySmall,
                             fontWeight = FontWeight.Medium,
                             color = MaterialTheme.colorScheme.onSurface,
@@ -277,7 +282,7 @@ fun SemesterCreditsChart(
     Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
             ChartLegendDot(color = passedColor, label = "Tín chỉ đạt")
-            ChartLegendDot(color = failedColor, label = "Tín chỉ chưa đạt")
+            ChartLegendDot(color = failedColor, label = "Tín chỉ không đạt")
         }
         items.forEach { sem ->
             val passedRatio = sem.passedCredits.toFloat() / maxCredits.toFloat()

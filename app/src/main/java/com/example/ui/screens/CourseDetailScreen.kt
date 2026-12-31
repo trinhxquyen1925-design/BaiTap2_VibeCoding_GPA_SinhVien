@@ -149,8 +149,16 @@ fun CourseDetailScreen(
                                         style = MaterialTheme.typography.bodyMedium,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     )
-                                    val score10 = countedAttempt?.attemptWithComponents?.attempt?.finalScore10
-                                    if (score10 != null && countedAttempt.letterGrade != null) {
+                                    val countedLetter = countedAttempt?.letterGrade
+                                    val score10 = countedAttempt?.effectiveScore10
+                                    if (countedLetter?.isSpecial == true) {
+                                        Text(
+                                            text = "${countedLetter.label} – ${countedLetter.fullName} (tính 0,0 hệ 10 • 0,00 hệ 4, không đạt)",
+                                            style = MaterialTheme.typography.titleSmall,
+                                            fontWeight = FontWeight.SemiBold,
+                                            color = MaterialTheme.colorScheme.error,
+                                        )
+                                    } else if (score10 != null && countedLetter != null) {
                                         Text(
                                             text = "Điểm tích lũy: ${Formatters.formatScore10(score10)}/10 (${Formatters.formatGpa(countedAttempt.gpa4 ?: 0.0)}/4,0)",
                                             style = MaterialTheme.typography.titleSmall,
@@ -285,13 +293,13 @@ private fun AttemptHistoryCard(
                             fontWeight = FontWeight.Bold,
                         )
                         Text(
-                            text = if (attempt.isGraded && attempt.finalScore10 != null) {
-                                "${Formatters.formatScore10(attempt.finalScore10)}/10 • ${mode.displayName}"
-                            } else {
-                                "Chưa có điểm"
+                            text = when {
+                                item.letterGrade?.isSpecial == true -> "${item.letterGrade.fullName} • Tính như điểm 0"
+                                item.effectiveScore10 != null -> "${Formatters.formatScore10(item.effectiveScore10)}/10 • ${mode.displayName}"
+                                else -> "Chưa có điểm"
                             },
                             style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            color = if (item.letterGrade?.isSpecial == true) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
                 }
@@ -304,7 +312,7 @@ private fun AttemptHistoryCard(
                 }
             }
 
-            if (attempt.isGraded && components.isNotEmpty()) {
+            if (attempt.isGraded && item.letterGrade?.isSpecial != true && components.isNotEmpty()) {
                 HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(
@@ -319,7 +327,7 @@ private fun AttemptHistoryCard(
                             horizontalArrangement = Arrangement.SpaceBetween,
                         ) {
                             Text(
-                                text = "${comp.componentName} (${Formatters.formatScore10Compact(comp.weightPercent)}%)",
+                                text = "${comp.componentName} (${Formatters.formatWeightPercent(comp.weightPercent)}%)",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
@@ -331,10 +339,10 @@ private fun AttemptHistoryCard(
                         }
                     }
                     val formula = components.joinToString(" + ") {
-                        "${Formatters.formatScore10Compact(it.score10)}×${Formatters.formatScore10Compact(it.weightPercent)}%"
+                        "${Formatters.formatScore10(it.score10)}×${Formatters.formatWeightPercent(it.weightPercent)}%"
                     }
                     Text(
-                        text = "= $formula = ${Formatters.formatScore10(attempt.finalScore10 ?: 0.0)}",
+                        text = "= $formula = ${Formatters.formatScore10(item.effectiveScore10 ?: 0.0)}",
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )

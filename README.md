@@ -1,109 +1,138 @@
 # GPA Sinh Viên
 
-**Khẩu hiệu:** *"Hiểu điểm của mình, chủ động tương lai"*
-
 ## Thông tin tác giả
 - **Họ và tên:** Trịnh Xuân Quyền
 - **Mã sinh viên:** K235480106059
 - **Lớp:** K59KTP.K01
 - **Trường:** Trường Đại học Kỹ thuật Công nghiệp – Đại học Thái Nguyên
-- **Ứng dụng:** GPA Sinh Viên (Quản lý môn học, tính GPA, dự báo mục tiêu và mô phỏng học kỳ tới)
+- **Ứng dụng:** GPA Sinh Viên
 
 ---
 
-## 1. Ý tưởng dự án
-Ứng dụng Android **GPA Sinh Viên** giúp sinh viên chủ động quản lý kết quả học tập hoàn toàn ngoại tuyến ngay trên điện thoại: theo dõi môn học theo học kỳ, nhập điểm trực tiếp hoặc điểm thành phần có kiểm tra tổng trọng số, quản lý học lại/cải thiện, trực quan hóa xu hướng GPA, phân tích môn kéo điểm xuống, dự báo điểm cần đạt để chạm mục tiêu GPA và mô phỏng kế hoạch học kỳ tới trước khi đăng ký tín chỉ.
+## 1. Giới thiệu
+**GPA Sinh Viên** là ứng dụng Android gốc hoạt động hoàn toàn ngoại tuyến giúp quản lý môn học theo học kỳ, nhập điểm trực tiếp hoặc điểm thành phần, hỗ trợ điểm đặc biệt **CT** (cấm thi) và **DC** (đình chỉ thi), quy đổi điểm theo thang điểm của **Trường Đại học Kỹ thuật Công nghiệp – Đại học Thái Nguyên (TNUT)**, tính GPA học kỳ và GPA tích lũy, theo dõi lịch sử học lại/cải thiện, xem biểu đồ thống kê, dự báo mục tiêu GPA và mô phỏng học kỳ tới.
 
-Ứng dụng **không yêu cầu đăng nhập, không kết nối máy chủ, không dùng Firebase, không API, không quảng cáo, không theo dõi hành vi** và **không xin quyền truy cập internet, camera, vị trí, ghi âm hay danh bạ**.
+Ứng dụng không đăng nhập, không máy chủ, không Firebase, không API, không quảng cáo, không phân tích hành vi và không khai báo quyền truy cập internet, camera, ghi âm, vị trí hay danh bạ.
 
 ---
 
-## 2. Chức năng chính
-1. **Màn hình khởi động (Splash Screen):** Hiển thị thương hiệu "GPA Sinh Viên", khẩu hiệu và chuyển mượt vào màn hình Tổng quan.
-2. **Tổng quan:**
-   - GPA tích lũy hệ 4, điểm trung bình tích lũy hệ 10 và xếp loại học lực.
-   - Tổng tín chỉ đã học (có điểm), tín chỉ đạt, tín chỉ chưa đạt và số môn điểm F.
-   - GPA học kỳ gần nhất và mức tăng/giảm so với kỳ trước.
-   - Cảnh báo học vụ tự động nếu có môn F, GPA thấp hoặc nhiều tín chỉ nợ.
-   - Tiến độ tốt nghiệp dựa trên tổng tín chỉ chương trình đào tạo.
+## 2. Chức năng đã triển khai
+1. **Màn hình khởi động (`SplashScreen`):** Hiển thị biểu trưng, tên ứng dụng `GPA Sinh Viên` và nhãn hoạt động ngoại tuyến rồi chuyển vào màn hình chính.
+2. **Tổng quan (`OverviewScreen`):**
+   - Hiển thị GPA tích lũy hệ 4 (2 chữ số thập phân), điểm trung bình tích lũy hệ 10 (1 chữ số thập phân) và xếp loại học lực.
+   - Hiển thị tín chỉ đã học (có điểm), tín chỉ đạt, tín chỉ không đạt và số môn không đạt (`F`, `CT`, `DC`).
+   - Hiển thị GPA học kỳ gần nhất và mức thay đổi so với học kỳ trước.
+   - Cảnh báo khi có môn không đạt (`F`/`CT`/`DC`), GPA tích lũy thấp hoặc tổng tín chỉ không đạt ≥ 6.
+   - Thanh tiến độ tốt nghiệp theo tổng tín chỉ chương trình đào tạo do người dùng nhập.
    - 4 nút truy cập nhanh: Thêm môn, Thống kê, Mục tiêu, Mô phỏng.
-3. **Quản lý học kỳ & môn học:**
-   - Thêm, sửa, xóa học kỳ (có cảnh báo số môn bị xóa theo khi xóa học kỳ).
-   - Thêm, sửa, xóa môn học, tìm kiếm theo tên/mã môn, lọc theo học kỳ/điểm chữ/trạng thái, sắp xếp theo học kỳ/tên/tín chỉ/điểm.
+3. **Quản lý học kỳ & môn học (`CoursesScreen`, `CourseFormScreen`, `CourseDetailScreen`, `SemesterManagementScreen`):**
+   - Thêm, sửa, xóa học kỳ; khi xóa học kỳ sẽ cảnh báo số lượt môn học bị xóa theo.
+   - Thêm, sửa, xóa môn học; tìm kiếm theo tên/mã môn; lọc theo học kỳ, trạng thái (`Đạt`, `Không đạt`, `Chưa có điểm`) và từng mức điểm (`A+`, `A`, `B+`, `B`, `C+`, `C`, `D+`, `D`, `F`, `CT`, `DC`); sắp xếp theo học kỳ, tên, tín chỉ, điểm cao nhất/thấp nhất.
+   - 3 chế độ nhập điểm khi bật **Đã có điểm tổng kết**:
+     - **Nhập trực tiếp:** Nhập điểm học phần hệ 10 (0–10), tự động làm tròn đến 1 chữ số thập phân (`HALF_UP`) trước khi quy đổi.
+     - **Thành phần:** Nhập từng đầu điểm (chuyên cần, giữa kỳ, cuối kỳ, ...); kiểm tra tổng trọng số phải bằng đúng 100% (báo rõ thừa/thiếu bao nhiêu %) và mỗi điểm nằm trong [0, 10]; làm tròn từng đầu điểm đến 1 chữ số thập phân, tính tổng theo trọng số, làm tròn điểm học phần đến 1 chữ số thập phân rồi mới quy đổi.
+     - **CT / DC:** Chọn `CT – Cấm thi` hoặc `DC – Đình chỉ thi`, tính như điểm `0,0` trong GPA học kỳ và tích lũy, không tính vào tín chỉ đạt.
    - Môn chưa có điểm không tính vào GPA và không tính vào tín chỉ đạt.
-4. **Điểm thành phần:**
-   - Hỗ trợ nhập trực tiếp điểm tổng kết hệ 10 hoặc nhập từng đầu điểm thành phần (chuyên cần, giữa kỳ, cuối kỳ, thực hành...).
-   - Kiểm tra nghiêm ngặt tổng trọng số phải bằng đúng **100%** (báo rõ thừa/thiếu bao nhiêu %) và mỗi điểm nằm trong **[0, 10]**.
-   - Hiển thị công thức và kết quả quy đổi trực tiếp trước khi lưu.
-5. **Học lại & học cải thiện:**
-   - Một môn có thể có nhiều lần học qua các học kỳ, hiển thị đầy đủ lịch sử ở màn hình chi tiết.
-   - GPA học kỳ tính theo lần học trong kỳ đó.
-   - GPA tích lũy chỉ tính môn và tín chỉ **một lần** theo quy tắc đang chọn trong Cài đặt: **Điểm cao nhất** (mặc định) hoặc **Lần học gần nhất**.
-6. **Thống kê (biểu đồ Compose Canvas):**
-   - Biểu đồ cột kết hợp đường xu hướng GPA qua các học kỳ cùng đường mục tiêu.
-   - Phân bố số môn và tín chỉ theo điểm chữ A, B, C, D, F.
-   - Biểu đồ tín chỉ đã học, đạt và chưa đạt theo từng học kỳ.
-   - Danh sách các môn kéo GPA xuống nhiều nhất và đề xuất môn nên học lại/cải thiện kèm mức GPA tăng thêm dự kiến.
-7. **Mục tiêu GPA & Dự báo:**
-   - Tính điểm GPA học kỳ tối thiểu cần đạt trong kỳ tới để đạt GPA mục tiêu.
-   - Cảnh báo nếu điểm cần đạt > 4,0 và gợi ý tăng số tín chỉ hoặc chia nhỏ mục tiêu qua nhiều kỳ.
-   - Nếu đã đạt mục tiêu, hiển thị mức điểm tối thiểu cần giữ để không tụt xuống dưới mục tiêu.
-   - Hiển thị công thức chi tiết bằng chính số liệu thật của người dùng.
-8. **Mô phỏng học kỳ tới:**
-   - Thêm/sửa/xóa các môn dự kiến, kéo thanh trượt điểm hệ 10 kỳ vọng để xem GPA thay đổi tức thì.
-   - Không ảnh hưởng đến GPA thật cho tới khi người dùng nhấn **Chuyển thành môn học thật** vào một học kỳ cụ thể.
-9. **Cá nhân & Cài đặt:**
-   - Lưu thông tin sinh viên, tổng tín chỉ CTĐT, GPA mục tiêu mặc định.
-   - Tùy chỉnh thang quy đổi điểm (tự động tính lại toàn bộ GPA và thống kê).
+4. **Học lại & học cải thiện:**
+   - Một môn có thể lưu nhiều lần học thuộc các học kỳ khác nhau; xem lịch sử trong màn hình chi tiết môn.
+   - GPA học kỳ tính theo lần học trong học kỳ đó.
+   - GPA tích lũy chỉ tính môn và tín chỉ **1 lần** theo quy tắc trong Cài đặt: **Điểm cao nhất** (mặc định) hoặc **Lần học gần nhất**.
+5. **Thống kê (`StatisticsScreen`, `Charts.kt`):**
+   - Biểu đồ cột kết hợp đường xu hướng GPA qua các học kỳ (vẽ bằng Jetpack Compose `Canvas`).
+   - Biểu đồ phân bố số môn và tín chỉ theo đủ các mức `A+`, `A`, `B+`, `B`, `C+`, `C`, `D+`, `D`, `F`, `CT`, `DC`.
+   - Biểu đồ tín chỉ đã học, đạt và không đạt theo từng học kỳ.
+   - Danh sách môn kéo GPA xuống nhiều nhất và danh sách đề xuất học lại/cải thiện kèm mức GPA tăng thêm nếu đạt `B`, `A`, `A+`.
+6. **Mục tiêu GPA & Mô phỏng học kỳ tới (`GoalsSimulatorScreen`):**
+   - **Dự báo mục tiêu:** Tính GPA học kỳ tối thiểu cần đạt theo số tín chỉ dự kiến; báo rõ nếu vượt 4,00 (kèm số tín chỉ tối thiểu ước tính để đạt nếu toàn A+) hoặc nếu đã đạt mục tiêu (kèm điểm tối thiểu cần giữ); hiển thị công thức với số liệu thật của người dùng.
+   - **Mô phỏng kỳ tới:** Thêm/xóa môn dự kiến, điều chỉnh điểm kỳ vọng bằng thanh trượt (bước 0,1) để xem GPA kỳ và GPA tích lũy dự kiến cập nhật ngay lập tức; không tính vào GPA thật cho đến khi người dùng bấm **Chuyển thành môn học thật**.
+7. **Cá nhân & Cài đặt (`ProfileSettingsScreen`):**
+   - Nhập họ tên hiển thị, mã sinh viên, lớp, trường, tổng tín chỉ CTĐT và GPA mục tiêu mặc định.
    - Chọn quy tắc tính học lại (`Điểm cao nhất` / `Lần học gần nhất`).
+   - Xem và chỉnh 8 mốc thang quy đổi điểm (hoặc khôi phục mặc định TNUT); khi lưu, toàn bộ điểm chữ, GPA và thống kê tự động tính lại.
    - Bật/tắt chế độ tối.
-   - Tạo lại dữ liệu mẫu, chỉ xóa dữ liệu mẫu (không ảnh hưởng dữ liệu người dùng tự nhập) hoặc xóa toàn bộ dữ liệu sau xác nhận.
-   - Chia sẻ báo cáo học tập dạng văn bản qua trình chia sẻ Android (có hộp thoại nhắc về thông tin cá nhân trước khi chia sẻ).
-10. **Dữ liệu mẫu tách riêng:** Có sẵn 4 học kỳ, 26 môn học (29 lượt học) bao gồm đủ A/B/C/D/F, 1 môn F chưa học lại (*Vật lý đại cương 2*), 1 môn F đã học lại đạt B (*Giải tích 2*), 1 môn học cải thiện D → A (*Lập trình hướng đối tượng*), 1 môn học lại có điểm mới thấp hơn điểm cũ C → D (*Toán rời rạc*) để minh họa rõ sự khác biệt của 2 quy tắc học lại, 1 môn chưa có điểm (*Lập trình thiết bị di động*) và 3 môn mô phỏng kỳ tới.
+   - Tạo lại dữ liệu mẫu, chỉ xóa dữ liệu mẫu (giữ nguyên dữ liệu tự nhập) hoặc xóa toàn bộ dữ liệu sau xác nhận.
+   - Chia sẻ báo cáo kết quả học tập dạng văn bản qua trình chia sẻ Android (có hộp thoại nhắc về thông tin cá nhân và điểm số trước khi chia sẻ).
+8. **Dữ liệu mẫu tách riêng (`SampleDataProvider.kt`):**
+   - 4 học kỳ, 26 môn học (29 lượt học), đánh dấu `isSample = true`.
+   - Có đủ cả 9 mức `A+`, `A`, `B+`, `B`, `C+`, `C`, `D+`, `D`, `F`, 1 môn điểm `CT` (*Pháp luật đại cương*), 1 môn chưa có điểm (*Lập trình thiết bị di động*), 1 môn F chưa học lại (*Vật lý đại cương 2*), 1 môn F học lại đạt `B+` (*Giải tích 2*), 1 môn cải thiện `D → A` (*Lập trình hướng đối tượng*), 1 môn học lại có lần sau thấp hơn lần đầu `C → D+` (*Toán rời rạc*) để minh họa khác biệt giữa 2 quy tắc học lại, cùng 3 môn mô phỏng kỳ tới.
 
 ---
 
 ## 3. Công nghệ sử dụng
 - **Ngôn ngữ:** Kotlin
-- **Giao diện:** Jetpack Compose, Material Design 3 (hỗ trợ chế độ sáng/tối & bố cục thích ứng `NavigationBar` / `NavigationRail`)
+- **Giao diện:** Jetpack Compose, Material Design 3, thích ứng `NavigationBar` / `NavigationRail`
 - **Kiến trúc:** MVVM + Repository Pattern
 - **Điều hướng:** Navigation Compose
-- **Cơ sở dữ liệu cục bộ:** Room Database + KSP
-- **Bất đồng bộ & trạng thái:** Kotlin Coroutines, `Flow`, `StateFlow`, `collectAsStateWithLifecycle`
-- **Biểu đồ:** Vẽ trực tiếp bằng Jetpack Compose `Canvas` (không phụ thuộc thư viện biểu đồ ngoài)
-- **Phông chữ cục bộ:** Be Vietnam Pro & Inter (đóng gói sẵn `.ttf` trong `res/font/`)
+- **Lưu trữ cục bộ:** Room Database (phiên bản 2, có `MIGRATION_1_2`) + KSP
+- **Quản lý trạng thái:** Kotlin Coroutines, `Flow`, `StateFlow`, `collectAsStateWithLifecycle`
+- **Biểu đồ:** Jetpack Compose `Canvas`
+- **Phông chữ cục bộ:** `Be Vietnam Pro` và `Inter` (trong `app/src/main/res/font/`)
 - **Kiểm thử:** JUnit 4, Robolectric
 
 ---
 
-## 4. Cấu trúc thư mục chính
+## 4. Thang quy đổi điểm TNUT mặc định
+Theo Sổ tay sinh viên Trường Đại học Kỹ thuật Công nghiệp – Đại học Thái Nguyên:
+
+| Điểm học phần (hệ 10) | Điểm chữ | Điểm hệ 4 | Trạng thái |
+| :--- | :---: | :---: | :---: |
+| 9,0 – 10,0 | A+ | 4,0 | Đạt |
+| 8,5 – 8,9 | A | 3,7 | Đạt |
+| 8,0 – 8,4 | B+ | 3,5 | Đạt |
+| 7,0 – 7,9 | B | 3,0 | Đạt |
+| 6,5 – 6,9 | C+ | 2,5 | Đạt |
+| 5,5 – 6,4 | C | 2,0 | Đạt |
+| 5,0 – 5,4 | D+ | 1,5 | Đạt |
+| 4,0 – 4,9 | D | 1,0 | Đạt |
+| Dưới 4,0 | F | 0,0 | Không đạt |
+| CT (Cấm thi) | CT | 0,0 | Không đạt |
+| DC (Đình chỉ thi) | DC | 0,0 | Không đạt |
+
+### Quy tắc làm tròn & công thức
+- **Điểm đánh giá bộ phận và điểm thi kết thúc học phần (hệ 10):** Làm tròn đến **1 chữ số thập phân** (`HALF_UP`).
+- **Điểm học phần (hệ 10):** Tổng các điểm thành phần nhân trọng số tương ứng (dùng `BigDecimal`), làm tròn đến **1 chữ số thập phân** (`HALF_UP`), sau đó mới quy đổi sang điểm chữ và điểm hệ 4.
+- **Điểm đặc biệt (`CT`, `DC`):** Tính như `0,0` trong GPA học kỳ và GPA tích lũy, không tính là tín chỉ đạt.
+- **GPA học kỳ:** `Σ(Điểm hệ 4 × Số tín chỉ) / Σ(Số tín chỉ có điểm trong kỳ)` — hiển thị **2 chữ số thập phân**.
+- **GPA tích lũy:** `Σ(Điểm hệ 4 × Số tín chỉ) / Σ(Số tín chỉ tích lũy duy nhất)` — hiển thị **2 chữ số thập phân**. Không làm tròn trung gian khi chia GPA; khi chưa có môn có điểm sẽ hiển thị `0,00` và không chia cho 0.
+- **Dự báo GPA mục tiêu:** `GPA cần đạt = [Mục tiêu × (TC hiện tại + TC kỳ tới) − Tổng điểm quy đổi hiện tại] / TC kỳ tới`.
+
+### Xếp loại học lực theo GPA tích lũy
+- Từ **3,60** trở lên: Xuất sắc
+- Từ **3,20** đến dưới **3,60**: Giỏi
+- Từ **2,50** đến dưới **3,20**: Khá
+- Từ **2,00** đến dưới **2,50**: Trung bình
+- Dưới **2,00**: Yếu
+
+---
+
+## 5. Cấu trúc thư mục chính
 ```text
 app/src/main/java/com/example/
-├── MainActivity.kt                  # Điểm khởi chạy ứng dụng, edge-to-edge & Splash
+├── MainActivity.kt
 ├── data/
 │   ├── model/
-│   │   ├── Enums.kt                 # LetterGrade, RetakePolicy, GradeEntryMode, AcademicStanding...
-│   │   ├── Entities.kt              # Các bảng Room
-│   │   └── DataRelations.kt         # AttemptWithComponents, ComponentInput
+│   │   ├── Enums.kt
+│   │   ├── Entities.kt
+│   │   └── DataRelations.kt
 │   ├── local/
-│   │   ├── GpaDao.kt                # Truy vấn Flow và suspend CRUD
-│   │   ├── GpaDatabase.kt           # Singleton RoomDatabase
-│   │   └── SampleDataProvider.kt    # Bộ dữ liệu mẫu (4 học kỳ, 26 môn)
+│   │   ├── GpaDao.kt
+│   │   ├── GpaDatabase.kt
+│   │   └── SampleDataProvider.kt
 │   └── repository/
-│       └── GpaRepository.kt         # Quản lý giao dịch dữ liệu nguyên tử
+│       └── GpaRepository.kt
 ├── domain/
-│   ├── GradeScale.kt                # Thang quy đổi điểm tùy chỉnh & xếp loại học lực
-│   ├── Formatters.kt                # Định dạng số theo chuẩn tiếng Việt
-│   ├── GpaCalculator.kt             # Bộ máy tính GPA, học lại, điểm thành phần, dự báo & mô phỏng
-│   └── ReportFormatter.kt           # Xuất báo cáo kết quả học tập dạng văn bản
+│   ├── GradeScale.kt
+│   ├── Formatters.kt
+│   ├── GpaCalculator.kt
+│   └── ReportFormatter.kt
 └── ui/
-    ├── AppContainer.kt              # Dependency injection thủ công
-    ├── GpaViewModel.kt              # Quản lý trạng thái reactive StateFlow
-    ├── MainAppScaffold.kt           # Khung điều hướng thích ứng + NavHost
-    ├── navigation/AppRoutes.kt      # Định tuyến & 5 tab điều hướng dưới
+    ├── AppContainer.kt
+    ├── GpaViewModel.kt
+    ├── MainAppScaffold.kt
+    ├── navigation/AppRoutes.kt
     ├── components/
-    │   ├── CommonComponents.kt      # GradeBadge, MetricTile, WarningBanner, ConfirmDialog...
-    │   └── Charts.kt                # Biểu đồ GPA, phân bố điểm, tín chỉ bằng Canvas
+    │   ├── CommonComponents.kt
+    │   └── Charts.kt
     ├── screens/
     │   ├── SplashScreen.kt
     │   ├── OverviewScreen.kt
@@ -122,87 +151,48 @@ app/src/main/java/com/example/
 
 ---
 
-## 5. Cơ sở dữ liệu Room
-1. `semesters`: Lưu học kỳ (`id`, `name`, `academicYear`, `displayOrder`, `isSample`).
-2. `courses`: Lưu môn học gốc (`id`, `courseCode`, `name`, `credits`, `note`, `isSample`).
-3. `course_attempts`: Lưu từng lần học của môn (`id`, `courseId`, `semesterId`, `attemptNumber`, `gradeEntryMode`, `directScore10`, `finalScore10`, `isGraded`, `note`, `isSample`, `createdAt`).
-4. `component_scores`: Lưu các đầu điểm thành phần (`id`, `attemptId`, `componentName`, `weightPercent`, `score10`, `displayOrder`).
-5. `simulated_courses`: Lưu môn mô phỏng học kỳ tới (`id`, `name`, `courseCode`, `credits`, `expectedScore10`, `note`, `isSample`).
-6. `app_settings`: Lưu hồ sơ sinh viên, tổng tín chỉ CTĐT, mục tiêu mặc định, chế độ tối, quy tắc học lại và các mốc thang quy đổi điểm (`id = 1`).
+## 6. Cơ sở dữ liệu Room (phiên bản 2)
+1. `semesters` (`id`, `name`, `academicYear`, `displayOrder`, `isSample`)
+2. `courses` (`id`, `courseCode`, `name`, `credits`, `note`, `isSample`)
+3. `course_attempts` (`id`, `courseId`, `semesterId`, `attemptNumber`, `gradeEntryMode`, `directScore10`, `finalScore10`, `specialGrade`, `isGraded`, `note`, `isSample`, `createdAt`)
+4. `component_scores` (`id`, `attemptId`, `componentName`, `weightPercent`, `score10`, `displayOrder`)
+5. `simulated_courses` (`id`, `name`, `courseCode`, `credits`, `expectedScore10`, `note`, `isSample`)
+6. `app_settings` (`id`, `studentName`, `studentId`, `className`, `university`, `totalProgramCredits`, `defaultTargetGpa`, `plannedNextCredits`, `retakePolicy`, `isDarkMode`, `gradeAPlusMin`, `gradeAMin`, `gradeBPlusMin`, `gradeBMin`, `gradeCPlusMin`, `gradeCMin`, `gradeDPlusMin`, `gradeDMin`, `hasInitializedSample`)
 
-Các khóa ngoại được thiết lập `ON DELETE CASCADE` để khi xóa học kỳ hoặc môn học, các lần học và điểm thành phần liên quan được dọn dẹp sạch sẽ.
-
----
-
-## 6. Công thức tính GPA & Thang quy đổi điểm
-
-### Thang quy đổi mặc định (có thể chỉnh trong Cài đặt)
-| Điểm hệ 10 | Điểm chữ | Điểm hệ 4 | Trạng thái |
-| :--- | :---: | :---: | :---: |
-| 8,5 – 10,0 | A | 4,0 | Đạt |
-| 7,0 – dưới 8,5 | B | 3,0 | Đạt |
-| 5,5 – dưới 7,0 | C | 2,0 | Đạt |
-| 4,0 – dưới 5,5 | D | 1,0 | Đạt |
-| Dưới 4,0 | F | 0,0 | Chưa đạt |
-
-### Xếp loại học lực theo GPA tích lũy
-- Từ **3,60** trở lên: Xuất sắc
-- Từ **3,20** đến dưới **3,60**: Giỏi
-- Từ **2,50** đến dưới **3,20**: Khá
-- Từ **2,00** đến dưới **2,50**: Trung bình
-- Dưới **2,00**: Yếu
-
-### Công thức tính toán (không làm tròn trung gian)
-- **Điểm tổng kết từ thành phần:**
-  `Điểm hệ 10 = Σ(Điểm thành phần × Trọng số% / 100)` với điều kiện `Σ(Trọng số%) = 100%`.
-- **GPA học kỳ (hệ 4):**
-  `GPA kỳ = Σ(Điểm hệ 4 × Số tín chỉ) / Σ(Số tín chỉ có điểm trong kỳ)`
-- **GPA tích lũy (hệ 4):**
-  `GPA tích lũy = Σ(Điểm hệ 4 × Số tín chỉ) / Σ(Số tín chỉ tích lũy duy nhất)`
-  *(Mỗi môn chỉ tính 1 lần theo quy tắc **Điểm cao nhất** hoặc **Lần học gần nhất**).*
-- **Dự báo GPA mục tiêu:**
-  `GPA cần đạt kỳ tới = [Mục tiêu × (TC hiện tại + TC kỳ tới) − Tổng điểm quy đổi hiện tại] / TC kỳ tới`
-
-Hiển thị kết quả làm tròn **2 chữ số thập phân**; nếu chưa có môn có điểm thì trả về **0,00** và trạng thái *Chưa có dữ liệu* (không bao giờ chia cho 0).
+Các khóa ngoại dùng `ON DELETE CASCADE`; chuyển từ phiên bản 1 lên 2 thông qua `GpaDatabase.MIGRATION_1_2`.
 
 ---
 
-## 7. Hướng dẫn mở và chạy bằng Android Studio
-1. **Mở dự án:** Chọn **File → Open...** trong Android Studio và trỏ tới thư mục gốc của dự án (nơi có `settings.gradle.kts`).
-2. **Đồng bộ Gradle:** Chờ Android Studio tự tải thư viện hoặc nhấn **File → Sync Project with Gradle Files**.
-3. **Biên dịch APK Debug:** Chọn **Build → Build Bundle(s) / APK(s) → Build APK(s)** hoặc chạy lệnh:
+## 7. Mở, biên dịch và chạy bằng Android Studio
+1. Chọn **File → Open...** và chọn thư mục gốc dự án (chứa `settings.gradle.kts`).
+2. Chạy **File → Sync Project with Gradle Files**.
+3. Biên dịch APK Debug:
    ```bash
    ./gradlew :app:assembleDebug
    ```
-   File APK được tạo tại `app/build/outputs/apk/debug/app-debug.apk`.
-4. **Chạy trên máy ảo (Emulator):** Mở **Device Manager**, khởi động thiết bị ảo (Android 7.0 / API 24 trở lên) rồi nhấn **Run (Shift + F10)**.
-5. **Chạy trên điện thoại thật:** Bật **Tùy chọn nhà phát triển → Gỡ lỗi USB** trên điện thoại, kết nối cáp USB, chọn thiết bị trong Android Studio và nhấn **Run**.
-6. **Chạy kiểm thử đơn vị & Robolectric:**
+4. Chạy trên máy ảo (API 24+) hoặc điện thoại thật (bật **Gỡ lỗi USB**) bằng nút **Run**.
+5. Chạy kiểm thử đơn vị và Robolectric:
    ```bash
    ./gradlew :app:testDebugUnitTest
    ```
 
----
-
-## 8. Xử lý lỗi thường gặp
-- **Lỗi Gradle Sync do phiên bản JDK:** Vào **Settings → Build, Execution, Deployment → Build Tools → Gradle** và chọn JDK 17 trở lên.
-- **Lỗi thiếu KSP / Room không sinh mã:** Thực hiện **Build → Rebuild Project** sau khi đồng bộ Gradle thành công.
-- **Lỗi SDK chưa cài đặt:** Mở **SDK Manager** và cài đặt đúng `compileSdk` được khai báo trong `app/build.gradle.kts`.
-- **Lỗi lưu điểm thành phần:** Kiểm tra tổng trọng số phải đúng bằng `100%` và từng đầu điểm nằm trong khoảng `0` đến `10`.
+### Xử lý lỗi thường gặp
+- **Lỗi phiên bản JDK:** Chọn JDK 17 trở lên tại **Settings → Build, Execution, Deployment → Build Tools → Gradle**.
+- **Lỗi mã sinh bởi KSP/Room:** Chạy **Build → Rebuild Project** sau khi đồng bộ Gradle.
+- **Không lưu được điểm thành phần:** Đảm bảo tổng trọng số đúng bằng `100%` và mỗi điểm nằm trong `[0, 10]`.
 
 ---
 
-## 9. Các trường hợp kiểm thử chính
-Dự án đã kèm bộ kiểm thử tự động trong `app/src/test/java/com/example/`:
-- `GpaCalculatorTest.kt`:
-  - Quy đổi điểm chữ theo thang mặc định và thang tùy chỉnh (bao gồm các biên 8,5 / 7,0 / 5,5 / 4,0 / 3,99).
-  - Kiểm tra thứ tự mốc thang điểm không hợp lệ.
-  - Tính điểm thành phần hợp lệ (100%), thừa trọng số, thiếu trọng số và điểm ngoài khoảng [0, 10].
-  - Xử lý trường hợp chưa có dữ liệu (0,00, không chia cho 0).
-  - Tính GPA học kỳ và tích lũy có môn chưa điểm (bỏ qua) và môn F (tính vào tín chỉ học & nợ).
-  - Học lại/cải thiện: so sánh quy tắc **Điểm cao nhất** và **Lần học gần nhất**, đảm bảo tín chỉ tích lũy chỉ tính 1 lần và môn F đã học lại đạt sẽ hết trạng thái nợ tích lũy.
-  - Dự báo mục tiêu GPA: khả thi, vượt 4,0 trong 1 kỳ (có gợi ý tín chỉ), đã đạt mục tiêu (hiển thị điểm tối thiểu cần giữ), chưa có dữ liệu và đầu vào không hợp lệ.
-  - Mô phỏng học kỳ tới tính đúng GPA kỳ dự kiến và GPA tích lũy dự kiến.
-- `ExampleRobolectricTest.kt`:
-  - Kiểm tra `app_name` hiển thị đúng `"GPA Sinh Viên"`.
-  - Kiểm tra nạp dữ liệu mẫu vào Room Database in-memory (4 học kỳ, 26 môn), tính khác biệt GPA giữa `HIGHEST` và `LATEST`, và xóa sạch dữ liệu mẫu.
+## 8. Kiểm thử tự động trong dự án
+- `app/src/test/java/com/example/GpaCalculatorTest.kt`:
+  - Quy đổi đủ 9 mức điểm TNUT (`A+` đến `F`) và các mốc biên (`8,9`/`9,0`; `8,4`/`8,5`; `6,4`/`6,5`; `4,9`/`5,0`; `3,9`/`4,0`).
+  - Làm tròn `HALF_UP` đến 1 chữ số thập phân trước khi quy đổi (`8,94`/`8,95`; `8,44`/`8,45`; `6,44`/`6,45`; `4,94`/`4,95`; `3,94`/`3,95`).
+  - Thang điểm tùy chỉnh và phát hiện thứ tự mốc sai.
+  - Tính điểm thành phần (làm tròn 1 chữ số thập phân), từ chối thừa/thiếu trọng số và điểm ngoài `[0, 10]`.
+  - Xử lý điểm đặc biệt `CT` và `DC` (tính như `0,0`, không tính tín chỉ đạt).
+  - Trường hợp chưa có dữ liệu (`0,00`, không chia cho 0), môn chưa có điểm và môn `F`.
+  - Học lại/cải thiện: quy tắc `Điểm cao nhất` vs `Lần học gần nhất` và xóa nợ khi học lại đạt.
+  - Dự báo mục tiêu GPA và mô phỏng học kỳ tới (áp dụng thang TNUT và làm tròn 1 chữ số thập phân).
+- `app/src/test/java/com/example/ExampleRobolectricTest.kt`:
+  - Kiểm tra `app_name` là `GPA Sinh Viên`.
+  - Kiểm tra nạp dữ liệu mẫu vào Room in-memory: có đủ 4 học kỳ, 26 môn, đủ các mức `A+` đến `F` và `CT`, khác biệt GPA giữa `HIGHEST` và `LATEST`, và xóa dữ liệu mẫu.

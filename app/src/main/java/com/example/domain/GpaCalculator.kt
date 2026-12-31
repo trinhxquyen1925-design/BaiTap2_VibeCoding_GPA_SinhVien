@@ -8,6 +8,8 @@ import com.example.data.model.LetterGrade
 import com.example.data.model.RetakePolicy
 import com.example.data.model.SemesterEntity
 import com.example.data.model.SimulatedCourseEntity
+import java.math.BigDecimal
+import java.math.RoundingMode
 import kotlin.math.abs
 import kotlin.math.ceil
 
@@ -26,6 +28,7 @@ data class ResolvedCourseAttempt(
     val semester: SemesterEntity,
     val letterGrade: LetterGrade?,
     val gpa4: Double?,
+    val effectiveScore10: Double?, // 0.0 for CT/DC, rounded 1 decimal for numeric scores, null if ungraded
     val isCountedInCumulative: Boolean,
     val totalAttemptsForCourse: Int,
 )
@@ -53,9 +56,10 @@ data class GradeDistributionItem(
 
 data class CourseImpactItem(
     val resolved: ResolvedCourseAttempt,
-    val currentGpaDrop: Double, // how much lower cumulative GPA is because of this course
+    val currentGpaDrop: Double,
     val gainIfImprovedToB: Double,
     val gainIfImprovedToA: Double,
+    val gainIfImprovedToAPlus: Double,
     val suggestedTargetGrade: LetterGrade,
 )
 
@@ -120,6 +124,23 @@ object GpaCalculator {
 
     private const val WEIGHT_EPSILON = 0.001
 
+    fun roundTo1Decimal(value: Double): Double = GradeScale.roundTo1Decimal(value)
+
+    /**
+     * Each component score is rounded to 1 decimal place (HALF_UP) before multiplying by weight%/100.
+     * The resulting weighted sum is then rounded to 1 decimal place (HALF_UP) using BigDecimal.
+     */
+    fun calculateWeightedScore10Rounded(weightAndScorePairs: List<Pair<Double, Double>>): Double {
+        var total = BigDecimal.ZERO
+        val hundred = BigDecimal.valueOf(100)
+        weightAndScorePairs.forEach { (weightPercent, rawScore) ->
+            val roundedScore = BigDecimal.valueOf(rawScore).setScale(1, RoundingMode.HALF_UP)
+            val weight = BigDecimal.valueOf(weightPercent).divide(hundred, 10, RoundingMode.HALF_UP)
+            total = total.add(roundedScore.multiply(weight))
+        }
+        return total.setScale(1, RoundingMode.HALF_UP).toDouble()
+    }
+
     fun calculateComponentFinalScore(components: List<ComponentInput>): ComponentCalculationResult {
         if (components.isEmpty()) {
             return ComponentCalculationResult(
@@ -168,15 +189,16 @@ object GpaCalculator {
             }
         }
 
-        val formulaParts = components.joinToString(" + ") { comp ->
-            "${Formatters.formatScore10Compact(comp.score10)} × ${Formatters.formatScore10Compact(comp.weightPercent)}%"
+        val roundedInputs = components.map { it.copy(score10 = roundTo1Decimal(it.score10)) }
+        val formulaParts = roundedInputs.joinToString(" + ") { comp ->
+            "${Formatters.formatScore10(comp.score10)} × ${Formatters.formatWeightPercent(comp.weightPercent)}%"
         }
 
         if (abs(diff) > WEIGHT_EPSILON) {
             val detail = if (diff > 0) {
-                "Tổng trọng số đang là ${Formatters.formatScore10Compact(totalWeight)}% (thừa ${Formatters.formatScore10Compact(diff)}%)."
+                "Tổng trọng số đang là ${Formatters.formatWeightPercent(totalWeight)}% (thừa ${Formatters.formatWeightPercent(diff)}%)."
             } else {
-                "Tổng trọng số đang là ${Formatters.formatScore10Compact(totalWeight)}% (thiếu ${Formatters.formatScore10Compact(abs(diff))}%)."
+                "Tổng trọng số đang là ${Formatters.formatWeightPercent(totalWeight)}% (thiếu ${Formatters.formatWeightPercent(abs(diff))}%)."
             }
             return ComponentCalculationResult(
                 isValid = false,
@@ -188,7 +210,9 @@ object GpaCalculator {
             )
         }
 
-        val finalScore = components.sumOf { it.score10 * (it.weightPercent / 100.0) }
+        val finalScore = calculateWeightedScore10Rounded(
+            roundedInputs.map { it.weightPercent to it.score10 }
+        )
         return ComponentCalculationResult(
             isValid = true,
             totalWeightPercent = totalWeight,
@@ -197,6 +221,24 @@ object GpaCalculator {
             formulaText = "$formulaParts = ${Formatters.formatScore10(finalScore)}",
             errorMessage = null,
         )
+    }
+
+    private fun resolveAttemptScoreAndGrade(
+        awc: AttemptWithComponents,
+        gradeScale: GradeScale,
+    ): Pair<Double?, LetterGrade?> {
+        val attempt = awc.attempt
+        if (!attempt.isGraded) return null to null
+
+        val special = LetterGrade.fromSpecialCode(attempt.specialGrade)
+        if (special != null) {
+            return 0.0 to special
+        }
+
+        val rawScore = attempt.finalScore10 ?: return null to null
+        val roundedScore = roundTo1Decimal(rawScore)
+        val letter = gradeScale.score10ToLetterGrade(roundedScore)
+        return roundedScore to letter
     }
 
     fun calculateAcademicSummary(
@@ -217,34 +259,37 @@ object GpaCalculator {
         }
         val attemptsByCourse = validAttempts.groupBy { it.attempt.courseId }
 
-        // Select the single attempt that counts for cumulative GPA per course
         val countedAttemptIds = mutableSetOf<Long>()
         attemptsByCourse.values.forEach { courseAttempts ->
-            val graded = courseAttempts.filter { it.attempt.isGraded && it.attempt.finalScore10 != null }
+            val graded = courseAttempts.mapNotNull { awc ->
+                val (score, letter) = resolveAttemptScoreAndGrade(awc, gradeScale)
+                if (score != null && letter != null) Triple(awc, score, letter) else null
+            }
             if (graded.isNotEmpty()) {
                 val chosen = when (retakePolicy) {
                     RetakePolicy.HIGHEST -> graded.maxWith(
-                        compareBy<AttemptWithComponents> { it.attempt.finalScore10 ?: -1.0 }
-                            .thenBy { semesterOrderMap[it.attempt.semesterId] ?: -1 }
-                            .thenBy { it.attempt.attemptNumber }
-                            .thenBy { it.attempt.id }
+                        compareBy<Triple<AttemptWithComponents, Double, LetterGrade>> { it.third.defaultGpa4 }
+                            .thenBy { it.second }
+                            .thenBy { !it.third.isSpecial }
+                            .thenBy { semesterOrderMap[it.first.attempt.semesterId] ?: -1 }
+                            .thenBy { it.first.attempt.attemptNumber }
+                            .thenBy { it.first.attempt.id }
                     )
                     RetakePolicy.LATEST -> graded.maxWith(
-                        compareBy<AttemptWithComponents> { semesterOrderMap[it.attempt.semesterId] ?: -1 }
-                            .thenBy { it.attempt.attemptNumber }
-                            .thenBy { it.attempt.createdAt }
-                            .thenBy { it.attempt.id }
+                        compareBy<Triple<AttemptWithComponents, Double, LetterGrade>> { semesterOrderMap[it.first.attempt.semesterId] ?: -1 }
+                            .thenBy { it.first.attempt.attemptNumber }
+                            .thenBy { it.first.attempt.createdAt }
+                            .thenBy { it.first.attempt.id }
                     )
                 }
-                countedAttemptIds.add(chosen.attempt.id)
+                countedAttemptIds.add(chosen.first.attempt.id)
             }
         }
 
         val resolvedAttempts = validAttempts.mapNotNull { awc ->
             val course = courseMap[awc.attempt.courseId] ?: return@mapNotNull null
             val semester = semesterMap[awc.attempt.semesterId] ?: return@mapNotNull null
-            val score10 = if (awc.attempt.isGraded) awc.attempt.finalScore10 else null
-            val letter = score10?.let { gradeScale.score10ToLetterGrade(it) }
+            val (effectiveScore, letter) = resolveAttemptScoreAndGrade(awc, gradeScale)
             val gpa4 = letter?.defaultGpa4
             ResolvedCourseAttempt(
                 attemptWithComponents = awc,
@@ -252,22 +297,23 @@ object GpaCalculator {
                 semester = semester,
                 letterGrade = letter,
                 gpa4 = gpa4,
+                effectiveScore10 = effectiveScore,
                 isCountedInCumulative = countedAttemptIds.contains(awc.attempt.id),
                 totalAttemptsForCourse = attemptsByCourse[course.id]?.size ?: 1,
             )
         }
 
-        // Semester summaries (each semester counts all graded attempts in that semester)
+        // Semester summaries (each semester counts all graded attempts including CT/DC = 0.0)
         val semesterSummaries = sortedSemesters.map { semester ->
             val semItems = resolvedAttempts.filter { it.semester.id == semester.id }
-            val graded = semItems.filter { it.letterGrade != null && it.gpa4 != null }
+            val graded = semItems.filter { it.letterGrade != null && it.gpa4 != null && it.effectiveScore10 != null }
             val ungradedCredits = semItems.filter { it.letterGrade == null }.sumOf { it.course.credits }
             val gradedCredits = graded.sumOf { it.course.credits }
             val passedCredits = graded.filter { it.letterGrade!!.isPassed }.sumOf { it.course.credits }
             val failed = graded.filter { !it.letterGrade!!.isPassed }
             val failedCredits = failed.sumOf { it.course.credits }
             val qualityPoints4 = graded.sumOf { it.gpa4!! * it.course.credits }
-            val weightedScore10 = graded.sumOf { (it.attemptWithComponents.attempt.finalScore10 ?: 0.0) * it.course.credits }
+            val weightedScore10 = graded.sumOf { it.effectiveScore10!! * it.course.credits }
 
             val hasData = gradedCredits > 0
             val gpa4 = if (hasData) qualityPoints4 / gradedCredits else 0.0
@@ -295,20 +341,20 @@ object GpaCalculator {
         } else null
 
         // Cumulative metrics (each course counted ONCE, credits counted ONCE)
-        val countedCumulative = resolvedAttempts.filter { it.isCountedInCumulative && it.letterGrade != null && it.gpa4 != null }
+        val countedCumulative = resolvedAttempts.filter {
+            it.isCountedInCumulative && it.letterGrade != null && it.gpa4 != null && it.effectiveScore10 != null
+        }
         val totalAttemptedCredits = countedCumulative.sumOf { it.course.credits }
         val hasGradedData = totalAttemptedCredits > 0
         val cumulativeQualityPoints = countedCumulative.sumOf { it.gpa4!! * it.course.credits }
-        val cumulativeWeightedScore10 = countedCumulative.sumOf {
-            (it.attemptWithComponents.attempt.finalScore10 ?: 0.0) * it.course.credits
-        }
+        val cumulativeWeightedScore10 = countedCumulative.sumOf { it.effectiveScore10!! * it.course.credits }
         val cumulativeGpa4 = if (hasGradedData) cumulativeQualityPoints / totalAttemptedCredits else 0.0
         val cumulativeAvg10 = if (hasGradedData) cumulativeWeightedScore10 / totalAttemptedCredits else 0.0
         val passedCredits = countedCumulative.filter { it.letterGrade!!.isPassed }.sumOf { it.course.credits }
         val failedCourses = countedCumulative.filter { !it.letterGrade!!.isPassed }
         val failedCredits = failedCourses.sumOf { it.course.credits }
         val ungradedCourseCount = attemptsByCourse.values.count { list ->
-            list.none { it.attempt.isGraded && it.attempt.finalScore10 != null }
+            list.none { resolveAttemptScoreAndGrade(it, gradeScale).second != null }
         }
 
         val safeProgramCredits = totalProgramCredits.coerceAtLeast(1)
@@ -317,8 +363,7 @@ object GpaCalculator {
             ((passedCredits.toDouble() / safeProgramCredits) * 100.0).coerceIn(0.0, 100.0)
         } else 0.0
 
-        // Grade distribution (unique cumulative courses)
-        val totalGradedCourses = countedCumulative.size
+        // Grade distribution (A+ .. F, plus CT, DC)
         val gradeDistribution = LetterGrade.entries.map { grade ->
             val matched = countedCumulative.filter { it.letterGrade == grade }
             val count = matched.size
@@ -327,7 +372,6 @@ object GpaCalculator {
             GradeDistributionItem(grade, count, credits, share)
         }
 
-        // Impact & retake analysis
         val impactItems = if (hasGradedData) {
             countedCumulative.map { item ->
                 val itemGpa = item.gpa4!!
@@ -340,15 +384,19 @@ object GpaCalculator {
                 val gainToB = if (itemGpa < 3.0) {
                     ((otherPoints + 3.0 * credits) / totalAttemptedCredits) - cumulativeGpa4
                 } else 0.0
-                val gainToA = if (itemGpa < 4.0) {
+                val gainToA = if (itemGpa < 3.7) {
+                    ((otherPoints + 3.7 * credits) / totalAttemptedCredits) - cumulativeGpa4
+                } else 0.0
+                val gainToAPlus = if (itemGpa < 4.0) {
                     ((otherPoints + 4.0 * credits) / totalAttemptedCredits) - cumulativeGpa4
                 } else 0.0
-                val target = if (itemGpa <= 1.0) LetterGrade.B else LetterGrade.A
+                val target = if (itemGpa <= 1.5) LetterGrade.B else LetterGrade.A_PLUS
                 CourseImpactItem(
                     resolved = item,
                     currentGpaDrop = drop,
                     gainIfImprovedToB = gainToB,
                     gainIfImprovedToA = gainToA,
+                    gainIfImprovedToAPlus = gainToAPlus,
                     suggestedTargetGrade = target,
                 )
             }
@@ -360,23 +408,29 @@ object GpaCalculator {
             .take(8)
 
         val retakeRecommendations = impactItems
-            .filter { it.resolved.letterGrade == LetterGrade.F || it.resolved.letterGrade == LetterGrade.D || it.resolved.letterGrade == LetterGrade.C }
+            .filter { item ->
+                val g = item.resolved.letterGrade
+                g == LetterGrade.F || g == LetterGrade.CT || g == LetterGrade.DC ||
+                    g == LetterGrade.D || g == LetterGrade.D_PLUS || g == LetterGrade.C
+            }
             .sortedWith(
-                compareByDescending<CourseImpactItem> { it.resolved.letterGrade == LetterGrade.F }
-                    .thenByDescending { it.gainIfImprovedToA }
+                compareByDescending<CourseImpactItem> { it.resolved.letterGrade?.isPassed == false }
+                    .thenByDescending { it.gainIfImprovedToAPlus }
             )
 
         val warnings = mutableListOf<String>()
         if (failedCourses.isNotEmpty()) {
-            warnings.add("Bạn đang có ${failedCourses.size} môn điểm F ($failedCredits tín chỉ chưa đạt) cần ưu tiên học lại.")
+            val specialCount = failedCourses.count { it.letterGrade?.isSpecial == true }
+            val extra = if (specialCount > 0) " (trong đó có $specialCount môn CT/DC)" else ""
+            warnings.add("Bạn đang có ${failedCourses.size} môn không đạt$extra ($failedCredits tín chỉ chưa đạt) cần ưu tiên học lại.")
         }
         if (hasGradedData && cumulativeGpa4 < 2.0) {
             warnings.add("Cảnh báo học vụ: GPA tích lũy đang dưới 2,00 (${Formatters.formatGpa(cumulativeGpa4)}). Hãy lập kế hoạch cải thiện sớm.")
         } else if (hasGradedData && cumulativeGpa4 < 2.5) {
-            warnings.add("GPA tích lũy đang ở mức Trung bình (${Formatters.formatGpa(cumulativeGpa4)}). Nên tập trung cải thiện các môn điểm C/D.")
+            warnings.add("GPA tích lũy đang ở mức Trung bình (${Formatters.formatGpa(cumulativeGpa4)}). Nên tập trung cải thiện các môn điểm C/D+/D.")
         }
         if (failedCredits >= 6) {
-            warnings.add("Tổng số tín chỉ chưa đạt đang cao ($failedCredits tín chỉ), có thể ảnh hưởng tiến độ tốt nghiệp.")
+            warnings.add("Tổng số tín chỉ không đạt đang cao ($failedCredits tín chỉ), có thể ảnh hưởng tiến độ tốt nghiệp.")
         }
 
         return AcademicSummary(
@@ -455,7 +509,7 @@ object GpaCalculator {
                 minimumMaintainGpa4 = targetGpa,
                 suggestedMinCreditsFor4 = null,
                 headline = "Cần đạt trung bình ${Formatters.formatGpa(targetGpa)} / 4,00",
-                explanation = "Bạn chưa có dữ liệu điểm tích lũy nên GPA học kỳ tới chính là GPA tích lũy đầu tiên.",
+                explanation = "Chưa có dữ liệu điểm tích lũy nên GPA học kỳ tới chính là GPA tích lũy đầu tiên.",
                 formulaBreakdown = formula,
             )
         }
@@ -470,9 +524,9 @@ object GpaCalculator {
 
             val suggestionText = when {
                 suggestedCredits != null ->
-                    "Ngay cả khi đạt tối đa 4,00 trong $plannedCredits TC kỳ tới, GPA tích lũy vẫn chưa đủ. " +
-                        "Bạn cần tối thiểu khoảng $suggestedCredits TC đạt toàn điểm A (4,00) hoặc nên chia nhỏ mục tiêu qua nhiều học kỳ."
-                else -> "Không thể đạt tuyệt đối 4,00 nếu đã có môn dưới điểm A."
+                    "Ngay cả khi đạt tối đa 4,00 (A+) trong $plannedCredits TC kỳ tới, GPA tích lũy vẫn chưa đủ. " +
+                        "Cần tối thiểu khoảng $suggestedCredits TC đạt toàn điểm A+ (4,0) hoặc chia mục tiêu qua nhiều học kỳ."
+                else -> "Không thể đạt tuyệt đối 4,00 nếu đã có môn dưới A+."
             }
 
             return TargetForecastResult(
@@ -489,18 +543,18 @@ object GpaCalculator {
         if (currentGpa >= targetGpa) {
             val minMaintain = requiredGpa.coerceAtLeast(0.0)
             val explanation = if (requiredGpa <= 0.0) {
-                "Bạn đã đạt mục tiêu (${Formatters.formatGpa(currentGpa)} ≥ ${Formatters.formatGpa(targetGpa)}). " +
-                    "Ngay cả khi điểm kỳ tới rất thấp, GPA tích lũy vẫn giữ trên mục tiêu — tuy nhiên hãy cố gắng duy trì phong độ cao nhé!"
+                "Đã đạt mục tiêu (${Formatters.formatGpa(currentGpa)} ≥ ${Formatters.formatGpa(targetGpa)}). " +
+                    "Ngay cả khi điểm kỳ tới rất thấp, GPA tích lũy vẫn trên mục tiêu."
             } else {
-                "Bạn đã vượt/đạt mục tiêu (${Formatters.formatGpa(currentGpa)} ≥ ${Formatters.formatGpa(targetGpa)}). " +
-                    "Chỉ cần đạt tối thiểu ${Formatters.formatGpa(minMaintain)} / 4,00 trong $plannedCredits TC tới để không tụt xuống dưới mục tiêu."
+                "Đã đạt mục tiêu (${Formatters.formatGpa(currentGpa)} ≥ ${Formatters.formatGpa(targetGpa)}). " +
+                    "Cần đạt tối thiểu ${Formatters.formatGpa(minMaintain)} / 4,00 trong $plannedCredits TC tới để không tụt xuống dưới mục tiêu."
             }
             return TargetForecastResult(
                 status = TargetForecastStatus.ALREADY_ACHIEVED,
                 requiredGpa4 = requiredGpa,
                 minimumMaintainGpa4 = minMaintain,
                 suggestedMinCreditsFor4 = null,
-                headline = "Đã đạt mục tiêu GPA!",
+                headline = "Đã đạt mục tiêu GPA",
                 explanation = explanation,
                 formulaBreakdown = formula,
             )
@@ -508,10 +562,10 @@ object GpaCalculator {
 
         val safeRequired = requiredGpa.coerceIn(0.0, 4.0)
         val levelHint = when {
-            safeRequired >= 3.7 -> "Mức rất thách thức — cần hầu hết các môn đạt điểm A."
-            safeRequired >= 3.2 -> "Mức khả thi nhưng đòi hỏi học đều và ưu tiên môn nhiều tín chỉ."
-            safeRequired >= 2.5 -> "Mức hoàn toàn khả thi với kết quả Khá – Giỏi."
-            else -> "Mức dễ đạt — bạn đang đi đúng hướng!"
+            safeRequired >= 3.7 -> "Cần hầu hết các môn đạt A hoặc A+."
+            safeRequired >= 3.2 -> "Cần kết hợp tốt các môn B+ đến A+."
+            safeRequired >= 2.5 -> "Khả thi với kết quả C+ đến B+."
+            else -> "Mức dễ đạt."
         }
         return TargetForecastResult(
             status = TargetForecastStatus.ACHIEVABLE,
@@ -547,8 +601,10 @@ object GpaCalculator {
         }
 
         val simCredits = validCourses.sumOf { it.credits }
-        val simQualityPoints = validCourses.sumOf { gradeScale.score10ToGpa4(it.expectedScore10) * it.credits }
-        val simWeighted10 = validCourses.sumOf { it.expectedScore10 * it.credits }
+        val simQualityPoints = validCourses.sumOf {
+            gradeScale.score10ToGpa4(roundTo1Decimal(it.expectedScore10)) * it.credits
+        }
+        val simWeighted10 = validCourses.sumOf { roundTo1Decimal(it.expectedScore10) * it.credits }
 
         val simGpa4 = simQualityPoints / simCredits
         val simAvg10 = simWeighted10 / simCredits

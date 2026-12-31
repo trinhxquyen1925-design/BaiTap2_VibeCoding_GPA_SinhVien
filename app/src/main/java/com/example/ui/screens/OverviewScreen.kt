@@ -294,11 +294,11 @@ fun OverviewScreen(
                         horizontalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
                         MetricTile(
-                            label = "Tín chỉ chưa đạt",
+                            label = "Tín chỉ không đạt",
                             value = "${summary.failedCredits} TC",
                             accentColor = if (summary.failedCredits > 0) semantic.gradeF else semantic.success,
                             icon = Icons.Rounded.ErrorOutline,
-                            supportingText = "${summary.failedCourseCount} môn điểm F",
+                            supportingText = "${summary.failedCourseCount} môn F/CT/DC",
                             modifier = Modifier.weight(1f),
                         )
                         MetricTile(
@@ -403,10 +403,16 @@ fun OverviewScreen(
                 item {
                     SectionHeader(
                         title = "Môn cần lưu ý cải thiện",
-                        subtitle = "Ưu tiên môn F và điểm thấp nhiều tín chỉ",
+                        subtitle = "Ưu tiên môn F/CT/DC và điểm thấp nhiều tín chỉ",
                     )
                 }
                 items(summary.retakeRecommendations.take(3), key = { it.resolved.course.id }) { item ->
+                    val grade = item.resolved.letterGrade
+                    val scoreLabel = when {
+                        grade?.isSpecial == true -> grade.fullName
+                        item.resolved.effectiveScore10 != null -> "Điểm ${Formatters.formatScore10(item.resolved.effectiveScore10)}"
+                        else -> "Chưa có điểm"
+                    }
                     Surface(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -421,7 +427,7 @@ fun OverviewScreen(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(12.dp),
                         ) {
-                            GradeBadge(grade = item.resolved.letterGrade)
+                            GradeBadge(grade = grade)
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
                                     text = item.resolved.course.name,
@@ -431,24 +437,20 @@ fun OverviewScreen(
                                     overflow = TextOverflow.Ellipsis,
                                 )
                                 Text(
-                                    text = "${item.resolved.course.courseCode} • ${item.resolved.course.credits} TC • Điểm ${
-                                        item.resolved.attemptWithComponents.attempt.finalScore10?.let {
-                                            Formatters.formatScore10(it)
-                                        } ?: "–"
-                                    }",
+                                    text = "${item.resolved.course.courseCode} • ${item.resolved.course.credits} TC • $scoreLabel",
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
                             }
                             Column(horizontalAlignment = Alignment.End) {
                                 Text(
-                                    text = "+${Formatters.formatGpa(item.gainIfImprovedToA)}",
+                                    text = "+${Formatters.formatGpa(item.gainIfImprovedToAPlus)}",
                                     style = MaterialTheme.typography.titleSmall,
                                     fontWeight = FontWeight.Bold,
                                     color = MaterialTheme.colorScheme.secondary,
                                 )
                                 Text(
-                                    text = "nếu đạt A",
+                                    text = "nếu đạt A+",
                                     style = MaterialTheme.typography.labelSmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
