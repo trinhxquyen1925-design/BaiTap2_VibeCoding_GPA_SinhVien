@@ -191,3 +191,30 @@ Các khóa ngoại dùng `ON DELETE CASCADE`; nâng cấp cơ sở dữ liệu q
 - `app/src/test/java/com/example/ExampleRobolectricTest.kt`:
   - Kiểm tra `app_name` là `GPA Sinh Viên`.
   - Kiểm tra nạp dữ liệu mẫu vào Room in-memory: có đủ 4 học kỳ, 26 môn, đủ 9 mức `A+` đến `F` (gồm `LAW101` đạt `C+`), khác biệt GPA giữa `HIGHEST` và `LATEST`, và xóa dữ liệu mẫu.
+
+---
+
+## 9. Nhật ký thực hiện & Ảnh chụp màn hình
+Xem chi tiết quá trình thực hiện đầy đủ tại [nhatky.md](nhatky.md).
+
+### Giao diện ứng dụng (dữ liệu mẫu)
+| Tổng quan | Môn học & Học kỳ | Thống kê kết quả | Mục tiêu & Mô phỏng | Cá nhân & Cài đặt |
+| :---: | :---: | :---: | :---: | :---: |
+| <img src="images/06-app-tong-quan.jpg" alt="Tổng quan" width="180" /> | <img src="images/07-app-mon-hoc.jpg" alt="Môn học" width="180" /> | <img src="images/08-app-thong-ke.jpg" alt="Thống kê" width="180" /> | <img src="images/09-app-muc-tieu-mo-phong.jpg" alt="Mục tiêu và Mô phỏng" width="180" /> | <img src="images/10-app-ca-nhan-cai-dat.jpg" alt="Cá nhân và Cài đặt" width="180" /> |
+
+### Quá trình thực hiện
+1. **Bước 1. Xây dựng prompt**
+
+   <img src="images/01-y-tuong-prompt.png" alt="Ý tưởng và prompt ban đầu" width="600">
+
+   <img src="images/02-aistudio-prompt.png" alt="Nhập prompt vào Google AI Studio Build" width="600">
+
+2. **Bước 2. Sinh mã nguồn bằng Google AI Studio & push lên GitHub**
+
+   <img src="images/03-aistudio-sinh-code.png" alt="Google AI Studio sinh mã nguồn dự án" width="600">
+
+   <img src="images/04-push-github.png" alt="Đồng bộ mã nguồn lên GitHub" width="600">
+
+3. **Bước 3. Biên dịch bằng Android Studio**
+
+   <img src="images/05-android-studio-apk.png" alt="Android Studio và file app-debug.apk" width="600">

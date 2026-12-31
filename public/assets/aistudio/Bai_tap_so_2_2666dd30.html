@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bài tập số 2: Vibe coding ứng dụng Android với AI Studio</title>
+<style>
+  :root { --c:#1a56db; --bg:#f6f8fb; --text:#1f2937; --muted:#6b7280; --border:#e5e7eb; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font-family:"Segoe UI", Roboto, Arial, sans-serif; line-height:1.6; }
+  .wrap { max-width:860px; margin:32px auto; background:#fff; border:1px solid var(--border); border-radius:12px; padding:36px 44px; }
+  h1 { font-size:26px; margin:0 0 4px; color:var(--c); }
+  .sub { color:var(--muted); margin:0 0 20px; }
+  h2 { font-size:20px; margin:32px 0 10px; padding-bottom:6px; border-bottom:2px solid var(--border); }
+  h3 { font-size:16px; margin:20px 0 6px; }
+  .deadline { background:#fef2f2; border:1px solid #fecaca; color:#991b1b; border-radius:8px; padding:12px 16px; font-size:17px; font-weight:600; }
+  table { width:100%; border-collapse:collapse; margin:12px 0; }
+  th, td { border:1px solid var(--border); padding:8px 10px; text-align:left; vertical-align:top; }
+  th { background:#f3f4f6; }
+  td:first-child { white-space:nowrap; font-weight:600; }
+  pre { background:#0f172a; color:#e2e8f0; padding:14px 16px; border-radius:8px; overflow-x:auto; font-size:14px; }
+  code { font-family:Consolas, "Courier New", monospace; }
+  p code, li code { background:#eef2ff; padding:1px 5px; border-radius:4px; }
+  a { color:var(--c); }
+  .btn { display:inline-block; background:var(--c); color:#fff !important; text-decoration:none; padding:10px 18px; border-radius:8px; font-weight:600; margin:8px 0; }
+  .note { color:var(--muted); font-size:14px; }
+  @media print { body { background:#fff; } .wrap { border:none; margin:0; padding:0; } .btn { color:var(--c) !important; background:none; padding:0; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<h1>Bài tập số 2: Vibe coding ứng dụng Android với AI Studio</h1>
+<p class="sub">Học phần Phát triển ứng dụng trên thiết bị di động (Android) · Mã TEE0419 · Lớp 59KMT</p>
+
+<div class="deadline">Hạn nộp: 23h59 ngày 31/12/2026 (giờ Việt Nam, UTC+7)</div>
+
+<h2>1. Thông tin chung</h2>
+<table>
+  <tr><th>Mục</th><th>Nội dung</th></tr>
+  <tr><td>Hình thức</td><td>Vibe coding: dùng AI để biến một ý tưởng thành ứng dụng Android chạy được</td></tr>
+  <tr><td>Sản phẩm nộp</td><td>Link một repo GitHub (để chế độ Public) chứa mã nguồn, README và nhật ký thực hiện</td></tr>
+  <tr><td>Kênh nộp bài</td><td><a href="https://docs.google.com/forms/d/e/1FAIpQLSdfsQNdf6gbA8xepuQ_QAoxB3sxc00a1-5TiINutUIiEXXjBQ/viewform">Google Form nộp bài</a> (đăng nhập bằng tài khoản Google do trường cấp)</td></tr>
+</table>
+
+<h2>2. Mục tiêu</h2>
+<p>Sau bài tập này, sinh viên biến được một ý tưởng của mình thành một ứng dụng chạy được trên điện thoại Android, bằng cách vibe code cùng AI.</p>
+<ul>
+  <li>Dùng công cụ AI (ChatGPT, Claude, Gemini…) để làm rõ ý tưởng và viết prompt tốt.</li>
+  <li>Dùng Google AI Studio để sinh mã nguồn ứng dụng từ prompt.</li>
+  <li>Quản lý mã nguồn trên GitHub.</li>
+  <li>Biên dịch ứng dụng bằng Android Studio và chạy trên thiết bị thật hoặc máy ảo.</li>
+  <li>Ghi lại quá trình làm thành nhật ký có ảnh chụp màn hình minh họa.</li>
+</ul>
+
+<h2>3. Công cụ sử dụng</h2>
+<table>
+  <tr><th>Công cụ</th><th>Dùng để</th><th>Địa chỉ</th></tr>
+  <tr><td>ChatGPT, Claude, Gemini… (tùy chọn)</td><td>Xây dựng và tinh chỉnh prompt từ ý tưởng</td><td>Tùy sinh viên chọn</td></tr>
+  <tr><td>Google AI Studio</td><td>Sinh mã nguồn ứng dụng và file README.md, push lên GitHub</td><td><a href="https://aistudio.google.com">aistudio.google.com</a></td></tr>
+  <tr><td>GitHub</td><td>Lưu mã nguồn, nhật ký và ảnh chụp màn hình</td><td><a href="https://github.com">github.com</a></td></tr>
+  <tr><td>Android Studio</td><td>Pull mã nguồn, biên dịch APK, chạy ứng dụng</td><td><a href="https://developer.android.com/studio">developer.android.com/studio</a></td></tr>
+</table>
+
+<h2>4. Quy trình thực hiện</h2>
+<p>Bài làm gồm 4 bước. Ở mỗi bước, sinh viên chụp màn hình các thao tác chính để đưa vào nhật ký.</p>
+
+<h3>Bước 1. Xây dựng prompt</h3>
+<ol>
+  <li>Đưa ý tưởng và các yêu cầu vào một công cụ AI (ChatGPT, Claude, Gemini…).</li>
+  <li>Mô tả rõ yêu cầu về giao diện, luật chơi hoặc chức năng, và các yêu cầu khác.</li>
+  <li>Trao đổi qua lại để tinh chỉnh, cho đến khi có một prompt hoàn chỉnh dùng cho Google AI Studio.</li>
+</ol>
+
+<h3>Bước 2. Sinh mã nguồn bằng Google AI Studio</h3>
+<ol>
+  <li>Dán prompt đã tinh chỉnh vào AI Studio.</li>
+  <li>Cho AI Studio sinh mã nguồn ứng dụng và file README.md giới thiệu dự án và tác giả.</li>
+  <li>Push mã nguồn lên GitHub.</li>
+</ol>
+
+<h3>Bước 3. Biên dịch bằng Android Studio</h3>
+<ol>
+  <li>Pull (clone) mã nguồn từ GitHub về Android Studio.</li>
+  <li>Biên dịch ứng dụng ra file APK.</li>
+</ol>
+
+<h3>Bước 4. Chạy thử ứng dụng</h3>
+<ul>
+  <li><strong>Trên điện thoại thật:</strong> cắm cáp USB từ điện thoại Android vào laptop, bật chế độ USB debugging trong Tùy chọn nhà phát triển.</li>
+  <li><strong>Trên máy ảo:</strong> nếu không có thiết bị thật, dùng trình giả lập (ví dụ Android Emulator có sẵn trong Android Studio) hoặc tự tìm ứng dụng giả lập khác.</li>
+</ul>
+
+<h2>5. Sản phẩm nộp</h2>
+<p>Bài nộp là <strong>một repo GitHub duy nhất</strong>, gồm mã nguồn do AI Studio sinh ra, file README.md, file <code>nhatky.md</code> và toàn bộ ảnh chụp màn hình.</p>
+
+<h3>Nội dung repo</h3>
+<ul>
+  <li><strong>Mã nguồn:</strong> do Google AI Studio sinh ra, biên dịch được bằng Android Studio.</li>
+  <li><strong>README.md:</strong> giới thiệu dự án (tên ứng dụng, ý tưởng, chức năng chính) và tác giả (họ tên, mã sinh viên, lớp).</li>
+  <li><strong>nhatky.md:</strong> ghi lại các bước chính từ ý tưởng đến sản phẩm, gồm mô tả bằng chữ và ảnh chụp màn hình. Ảnh được chèn bằng đường dẫn tương đối (<code>src</code>) tới file ảnh trong repo.</li>
+  <li><strong>Thư mục ảnh:</strong> chứa toàn bộ ảnh chụp màn hình dùng trong nhật ký.</li>
+</ul>
+
+<h3>Cấu trúc thư mục gợi ý</h3>
+<pre><code>ten-repo/
+├── (mã nguồn do AI Studio sinh ra)
+├── README.md
+├── nhatky.md
+└── images/
+    ├── 01-y-tuong-prompt.png
+    ├── 02-aistudio-sinh-code.png
+    ├── 03-push-github.png
+    ├── 04-android-studio-build.png
+    └── 05-app-chay-tren-dien-thoai.png</code></pre>
+
+<h3>Cách chèn ảnh trong nhatky.md</h3>
+<pre><code>## Bước 2. Sinh mã nguồn bằng Google AI Studio
+
+Dán prompt đã tinh chỉnh vào AI Studio và cho sinh mã nguồn.
+
+&lt;img src="images/02-aistudio-sinh-code.png" width="600"&gt;
+
+Hoặc: ![AI Studio sinh code](images/02-aistudio-sinh-code.png)</code></pre>
+
+<h3>Nhật ký nên có</h3>
+<ol>
+  <li>Ý tưởng ban đầu và các yêu cầu đặt ra.</li>
+  <li>Quá trình trao đổi với công cụ AI và prompt cuối cùng dùng trong AI Studio.</li>
+  <li>Các bước sinh code, push lên GitHub, pull về và biên dịch trong Android Studio, mỗi bước kèm ảnh.</li>
+  <li>Ảnh ứng dụng chạy trên điện thoại thật hoặc máy ảo.</li>
+</ol>
+
+<h2>6. Cách nộp bài</h2>
+<p>Nộp bài qua Google Form trước <strong>23h59 ngày 31/12/2026</strong>. Form yêu cầu đăng nhập tài khoản Google do trường cấp và nhập: mã số sinh viên, họ và tên, ngày sinh, tên sản phẩm, link repo GitHub.</p>
+<p><a class="btn" href="https://docs.google.com/forms/d/e/1FAIpQLSdfsQNdf6gbA8xepuQ_QAoxB3sxc00a1-5TiINutUIiEXXjBQ/viewform">Mở Google Form nộp bài</a></p>
+<p>Repo phải để chế độ <strong>Public</strong> để giảng viên truy cập được. Trước khi nộp, mở repo trên GitHub để kiểm tra ảnh trong <code>nhatky.md</code> hiển thị đúng.</p>
+
+</div>
+</body>
+</html>
